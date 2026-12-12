@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""USB serial SD-card manager for CYD-OS and CH340-based CYD boards."""
+"""USB-serial SD-card manager for CYD-OS / CH340 boards."""
 import argparse
 import os
 import sys
@@ -9,40 +9,50 @@ import serial
 BAUD = 115200
 
 def read_line(port, timeout=8):
-    end = time.time() + timeout
-    while time.time() < end:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
         line = port.readline()
         if line:
             return line.decode("utf-8", "replace").strip()
-    raise TimeoutError("No response. Check the COM port and close other serial monitors.")
+    raise TimeoutError("No response; check COM port and close other serial monitors.")
 
 def connect(port_name):
-    port = serial.Serial(port_name, BAUD, timeout=0.25, write_timeout=10)
+    port = serial.Serial(port_name, BAUD, timeout=0.25, write_timeout=15)
     time.sleep(1.8)
     port.reset_input_buffer()
     port.write(b"CYDOS HELLO\n")
-    end = time.time() + 8
-    while time.time() < end:
-        line = port.readline().decode("utf-8", "replace").strip()
-        if line == "CYDOS/1 READY":
+    deadline = time.time() + 8
+    while time.time() < deadline:
+        if port.readline().decode("utf-8", "replace").strip() == "CYDOS/1 READY":
             return port
     port.close()
-    raise RuntimeError("CYD-OS did not answer. It must be running as the active Launcher app.")
+    raise RuntimeError("CYD-OS did not answer. It must be running in Launcher.")
 
-def command(port, text):
-    port.write((text + "\n").encode("utf-8"))
+def command(port, value):
+    port.write((value + "\n").encode("utf-8"))
+    port.flush()
     return read_line(port)
 
+def send_all(port, data):
+    view = memoryview(data)
+    sent = 0
+    while sent < len(view):
+        n = port.write(view[sent:])
+        if not n:
+            raise TimeoutError("Serial upload stalled.")
+        sent += n
+
 def main():
-    parser = argparse.ArgumentParser(description="Browse and transfer CYD-OS SD files over USB serial.")
-    parser.add_argument("--port", required=True, help="Windows COM port, e.g. COM4")
-    subs = parser.add_subparsers(dest="cmd", required=True)
-    subs.add_parser("info")
-    ls = subs.add_parser("ls"); ls.add_argument("path", nargs="?", default="/")
-    get = subs.add_parser("get"); get.add_argument("remote"); get.add_argument("local", nargs="?")
-    put = subs.add_parser("put"); put.add_argument("local"); put.add_argument("remote")
-    mkdir = subs.add_parser("mkdir"); mkdir.add_argument("path")
-    delete = subs.add_parser("delete"); delete.add_argument("path")\n    subs.add_parser("calibrate")
+    parser = argparse.ArgumentParser(description="Transfer SD-card files over USB serial.")
+    parser.add_argument("--port", required=True, help="COM port, e.g. COM4")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("info")
+    ls = sub.add_parser("ls"); ls.add_argument("path", nargs="?", default="/")
+    get = sub.add_parser("get"); get.add_argument("remote"); get.add_argument("local", nargs="?")
+    put = sub.add_parser("put"); put.add_argument("local"); put.add_argument("remote")
+    mkdir = sub.add_parser("mkdir"); mkdir.add_argument("path")
+    delete = sub.add_parser("delete"); delete.add_argument("path")
+    sub.add_parser("calibrate")
     args = parser.parse_args()
     port = connect(args.port)
     try:
@@ -55,30 +65,32 @@ def main():
                 if line == ".": break
                 if line.startswith("ERR "): raise RuntimeError(line)
                 kind, name, size = line.split("\t", 2)
-                print(("DIR  " if kind == "D" else "FILE ") + name + ("" if kind == "D" else "  " + size + " bytes"))
+                print(("DIR  " if kind == "D" else "FILE ") + name +
+                      ("" if kind == "D" else "  " + size + " bytes"))
         elif args.cmd == "get":
             port.write(("GET " + args.remote + "\n").encode()); port.flush()
             header = read_line(port)
             if not header.startswith("DATA "): raise RuntimeError(header)
             remaining = int(header.split()[1])
             local = args.local or os.path.basename(args.remote)
-            with open(local, "wb") as output:
+            with open(local, "wb") as out:
                 while remaining:
                     chunk = port.read(min(4096, remaining))
-                    if not chunk: raise TimeoutError("Download stalled before all bytes arrived.")
-                    output.write(chunk); remaining -= len(chunk)
-            if read_line(port) != "DONE": raise RuntimeError("Missing transfer terminator")
-            print("Downloaded to " + local)
+                    if not chunk: raise TimeoutError("Download stalled.")
+                    out.write(chunk); remaining -= len(chunk)
+            if read_line(port) != "DONE": raise RuntimeError("Missing DONE marker.")
+            print("Downloaded " + local)
         elif args.cmd == "put":
             size = os.path.getsize(args.local)
             port.write(("PUT " + args.remote + " " + str(size) + "\n").encode()); port.flush()
-            if read_line(port) != "READY": raise RuntimeError("Device refused upload")
-            with open(args.local, "rb") as source:
+            response = read_line(port)
+            if response != "READY": raise RuntimeError(response)
+            with open(args.local, "rb") as src:
                 while True:
-                    chunk = source.read(1024)
+                    chunk = src.read(1024)
                     if not chunk: break
-                    port.write(chunk)
-            result = read_line(port, 45)
+                    send_all(port, chunk)
+            result = read_line(port, 60)
             if result != "OK": raise RuntimeError(result)
             print("Uploaded " + str(size) + " bytes")
         elif args.cmd == "mkdir":
@@ -86,7 +98,7 @@ def main():
         elif args.cmd == "delete":
             print(command(port, "DELETE " + args.path))
         elif args.cmd == "calibrate":
-            port.write(b"CALIBRATE\\n"); port.flush()
+            port.write(b"CALIBRATE\n"); port.flush()
             print(read_line(port, timeout=140))
     finally:
         port.close()
