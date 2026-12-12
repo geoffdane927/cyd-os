@@ -1,6 +1,0 @@
-{
-  "name": "Hello CYD",
-  "text": "This tiny app is read from the SD card, not internal flash.",
-  "button": "Say hello",
-  "action": "toast"
-}
