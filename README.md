@@ -6,7 +6,8 @@ A compact PDA-style environment for the ESP32-024 / CYD-2432S024R: ESP32, 2.4-in
 
 - Installs as a separate application managed by ESP32 Launcher. It does not replace Launcher, the bootloader, or the partition table.
 - Keeps user applications on the SD card as small interpreted .cya packages rather than using internal flash for every app.
-- Includes a home screen, SD browser, on-device notepad with touch keyboard, four-function calculator, settings, and touch calibration.
+- Includes a home screen, SD browser, on-device notepad with touch keyboard, four-function calculator, appearance settings, and touch calibration.
+- Offers three persistent themes: iOS 6-inspired blue/light, Android 1.x-inspired dark/green, and a classic dark theme. Change them from Setup → Next Theme; the selection is saved in ESP32 NVS.
 - Provides a Windows USB-serial file manager for SD card transfers over the board's CH340 connection.
 
 ## USB limitation
@@ -66,8 +67,8 @@ Example package (apps/hello.cya):
       "action": "toast"
     }
 
-Supported starter actions are toast, counter, and open-files. This is a deliberately small declarative app runtime, not native machine-code execution. Native ESP32 binaries still need to be installed as firmware apps through Launcher.
+Supported starter actions are toast, counter, and open-files. This is currently a deliberately small declarative app runtime, not native machine-code execution and not yet a game engine. It can host simple touch-driven utilities, but it cannot yet run arbitrary game code, sprites, tile maps, or frame loops from the SD card. Native ESP32 binaries still need to be installed as separate firmware apps through Launcher.
 
 ## Development status
 
-Initial development build; not yet compiled or tested on the physical board. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, and serial transfers still need build/bench verification on the individual clone. The calculator and basic notepad are implemented. The app runtime is intentionally small and declarative; it is not a native code loader.
+Initial development build; not yet confirmed compiled or tested on the physical board. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, and serial transfers still need build/bench verification on the individual clone. Theme selection is implemented and persisted. The app runtime remains intentionally small and declarative; a proper SD-hosted 2D game runtime is a separate next milestone.
