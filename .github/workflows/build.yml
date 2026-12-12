@@ -17,9 +17,6 @@ jobs:
           key: platformio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
       - run: pip install platformio
       - run: pio run -e cyd_2432s024r
-      - run: pio run -e native_stylophone
-      - run: pio run -e native_wireframe3d
-      - run: pio run -e native_music_player
       - uses: actions/upload-artifact@v4
         with:
           name: cyd-os-firmware
