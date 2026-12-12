@@ -6,7 +6,9 @@ SD apps use the small JSON `.cya` interpreter documented in the main README. Its
 
 ## Intended game runtime
 
-The next app-runtime milestone should be a compact, bounded 2D bytecode/command VM rather than loading arbitrary ESP32 binaries. This keeps games on the SD card, avoids executable-memory and relocation complexity, and makes app packages portable.
+The project now includes a native C++ SDK in `include/CydApp.h`. It is the multipurpose route: apps can implement their own game loops, rendering, 3D math, sound synthesis, file formats, music playback, and UI without being constrained to a small JSON action vocabulary. The current OS shell still needs an app dispatcher before it can launch SDK app classes from its own Apps screen. Native apps are compiled as separate Launcher-managed firmware slots; the project does not load arbitrary native binaries from SD.
+
+A bounded 2D bytecode/command VM may still be useful later for portable SD-hosted mini-apps, but it should be an optional layer, not the ceiling of what developers can build.
 
 The VM should expose:
 - A fixed 320×240 logical framebuffer using RGB565.
