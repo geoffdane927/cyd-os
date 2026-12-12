@@ -5,7 +5,6 @@
 #include <Preferences.h>
 #include <TFT_eSPI.h>
 #include <XPT2046_Touchscreen.h>
-#include <ArduinoJson.h>
 
 static constexpr int TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
 static constexpr int SD_SCK=18, SD_MISO=19, SD_MOSI=23;
@@ -101,7 +100,7 @@ static void runApp(const String&path){
  if(f.read((uint8_t*)&h,sizeof(h))!=sizeof(h)||memcmp(h.magic,"CYA2",4)||h.version!=2||h.headerSize!=sizeof(h)||
     !h.codeSize||h.codeSize>32768||h.codeSize%sizeof(CyaInstruction)||h.stringSize>8192||
     h.stackWords<8||h.stackWords>128||h.codeOffset<sizeof(h)||h.stringOffset<h.codeOffset+h.codeSize||
-    h.stringOffset+h.stringSize>(uint32_t)f.size()){
+    (uint64_t)h.codeOffset+h.codeSize>(uint64_t)f.size()||h.stringOffset<(uint64_t)h.codeOffset+h.codeSize||(uint64_t)h.stringOffset+h.stringSize>(uint64_t)f.size()){
    f.close();toast("Bad CYA2 package");return;
  }
  uint8_t* code=(uint8_t*)malloc(h.codeSize);char* strings=(char*)malloc(h.stringSize+1);
