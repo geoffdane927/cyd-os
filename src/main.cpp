@@ -1,5 +1,4 @@
 #include <Arduino.h>
-#include "CydApp.h"
 #include <SPI.h>
 #include <SD.h>
 #include <FS.h>
