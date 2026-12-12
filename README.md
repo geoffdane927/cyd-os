@@ -63,7 +63,7 @@ There are two distinct app types:
 1. **Native C++ apps** use `include/CydApp.h`. They have direct access to the display, raw touch samples, SD files, timers, tone output, DAC output, and unrestricted C++ logic. See `examples/native/` for a Stylophone and a wireframe 3D example. This is the flexible route for games, 3D experiments, music players, synthesizers, and custom tools.
 2. **Declarative .cya apps** are small JSON packages stored in `/APPS` on the SD card. They remain useful for simple screens and utilities, but are not a general-purpose programming language.
 
-Native C++ apps are compiled into separate firmware images and installed as separate Launcher-managed app slots. The current OS does **not** dynamically load native code from the SD card; it also does not yet include the native app dispatcher that launches SDK classes from the OS shell. Do not treat the examples as ready-to-install binaries. They are source templates for separately compiled native apps. This avoids pretending an ESP32 can safely execute arbitrary desktop-style binaries from an SD card.
+Native C++ apps are compiled into separate firmware images and installed as separate Launcher-managed app slots. The OS does **not** dynamically load native code from the SD card. Instead, each native app has its own small runner and is compiled into a separate firmware image that Launcher can manage. The current OS shell does not yet launch those native app classes directly from its Apps tile; select the installed app through Launcher. This avoids executing arbitrary binaries from an SD card.
 
 Buildable native examples are included:
 ```sh
