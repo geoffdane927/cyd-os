@@ -73,10 +73,94 @@ static void files(){
  int y=60;File f=d.openNextFile();while(f&&y<218){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);tft.fillRoundRect(6,y,308,31,4,theme.panel);tft.setTextColor(f.isDirectory()?theme.accent2:theme.text,theme.panel);tft.drawString((f.isDirectory()?"[DIR] ":"      ")+n,12,y+8,2);if(!f.isDirectory()){tft.setTextColor(theme.muted,theme.panel);tft.drawRightString(String((unsigned long)f.size())+" B",306,y+9,1);}y+=35;f.close();f=d.openNextFile();}f.close();d.close();tft.fillRect(0,224,320,16,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString("Tap item  |  Home",8,226,1);
 }
 static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,4);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
+// CYA2 compact bytecode runtime. Apps are binary packages loaded from SD;
+// no app-specific code or assets are linked into the OS firmware.
+#pragma pack(push,1)
+struct CyaHeader { char magic[4]; uint16_t version,headerSize; uint32_t codeOffset,codeSize,stringOffset,stringSize,stackWords; };
+struct CyaInstruction { uint8_t op,a; uint16_t b; int32_t imm; };
+#pragma pack(pop)
+enum CyaOpcode : uint8_t {
+ CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
+ CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
+ CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
+ CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27
+};
+static int32_t cyaStack[128],cyaVars[32];
+static bool cyaPop(int32_t&v,int&sp){if(sp<=0)return false;v=cyaStack[--sp];return true;}
+static bool cyaPush(int32_t v,int&sp,int cap){if(sp>=cap)return false;cyaStack[sp++]=v;return true;}
+static bool cyaReadTouch(int&x,int&y,bool&down){
+ down=touch.touched();if(!down)return false;TS_Point p=touch.getPoint();
+ if(calibrated){x=(int)(tm.a*p.x+tm.b*p.y+tm.c);y=(int)(tm.d*p.x+tm.e*p.y+tm.f);}
+ else{x=map(p.y,370,3825,0,W);y=map(p.x,330,3700,H,0);}
+ x=constrain(x,0,W-1);y=constrain(y,0,H-1);return true;
+}
 static void runApp(const String&path){
- if(!safePath(path)||!path.endsWith(".cya")){toast("Not a CYD-OS app");return;}File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}JsonDocument doc;auto err=deserializeJson(doc,f);f.close();if(err){toast("Invalid app package");return;}
- String name=doc["name"]|"Unnamed app",body=doc["text"]|"App loaded from SD",button=doc["button"]|"Run",action=doc["action"]|"toast";uint32_t count=0;appScreen(name,body,button);
- while(true){int x,y;if(getTouch(x,y)){if(y>150&&x<220){if(action=="counter"){count++;appScreen(name,"Button pressed "+String(count)+" times.",button);}else if(action=="open-files"){currentPath="/";files();return;}else appScreen(name,"Hello from an SD-card app!",button);}else break;}delay(12);}home();
+ if(!safePath(path)||!path.endsWith(".cya")||!sdReady){toast("Invalid SD app");return;}
+ File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}
+ CyaHeader h;
+ if(f.read((uint8_t*)&h,sizeof(h))!=sizeof(h)||memcmp(h.magic,"CYA2",4)||h.version!=2||h.headerSize!=sizeof(h)||
+    !h.codeSize||h.codeSize>32768||h.codeSize%sizeof(CyaInstruction)||h.stringSize>8192||
+    h.stackWords<8||h.stackWords>128||h.codeOffset<sizeof(h)||h.stringOffset<h.codeOffset+h.codeSize||
+    h.stringOffset+h.stringSize>(uint32_t)f.size()){
+   f.close();toast("Bad CYA2 package");return;
+ }
+ uint8_t* code=(uint8_t*)malloc(h.codeSize);char* strings=(char*)malloc(h.stringSize+1);
+ if(!code||!strings){if(code)free(code);if(strings)free(strings);f.close();toast("Not enough RAM");return;}
+ bool loaded=f.seek(h.codeOffset)&&f.read(code,h.codeSize)==h.codeSize&&f.seek(h.stringOffset)&&f.read((uint8_t*)strings,h.stringSize)==h.stringSize;
+ f.close();if(!loaded){free(code);free(strings);toast("App read failed");return;}strings[h.stringSize]=0;
+ const uint32_t count=h.codeSize/sizeof(CyaInstruction);uint32_t pc=0,wake=0,lastFrame=millis();int sp=0;bool running=true,downPrev=false;uint32_t holdStart=0;
+ memset(cyaVars,0,sizeof(cyaVars));tft.fillScreen(TFT_BLACK);
+ while(running){
+  int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
+  if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
+  if(millis()<wake){delay(3);continue;}
+  bool pressed=down&&!downPrev;downPrev=down;
+  cyaVars[0]=tx;cyaVars[1]=ty;cyaVars[2]=down?1:0;cyaVars[3]=pressed?1:0;
+  uint32_t frameStart=millis();int budget=1600;
+  while(running&&budget-->0&&pc<count){
+   CyaInstruction in;memcpy(&in,code+pc*sizeof(in),sizeof(in));uint32_t here=pc++;
+   int32_t a=0,b=0,c=0,d=0,e=0;
+   switch(in.op){
+    case CYA_END:running=false;break;
+    case CYA_PUSH:if(!cyaPush(in.imm,sp,h.stackWords))running=false;break;
+    case CYA_LOAD:if(in.a>=32||!cyaPush(cyaVars[in.a],sp,h.stackWords))running=false;break;
+    case CYA_STORE:if(in.a>=32||!cyaPop(c,sp))running=false;else cyaVars[in.a]=c;break;
+    case CYA_ADD:case CYA_SUB:case CYA_MUL:case CYA_DIV:case CYA_MOD:
+    case CYA_EQ:case CYA_LT:case CYA_GT:
+      if(!cyaPop(b,sp)||!cyaPop(a,sp)){running=false;break;}
+      if(in.op==CYA_ADD)c=a+b;else if(in.op==CYA_SUB)c=a-b;else if(in.op==CYA_MUL)c=a*b;
+      else if(in.op==CYA_DIV)c=b?a/b:0;else if(in.op==CYA_MOD)c=b?a%b:0;
+      else if(in.op==CYA_EQ)c=a==b;else if(in.op==CYA_LT)c=a<b;else c=a>b;
+      if(!cyaPush(c,sp,h.stackWords))running=false;break;
+    case CYA_JMP:if(in.imm<0||(uint32_t)in.imm>=count)running=false;else pc=(uint32_t)in.imm;break;
+    case CYA_JZ:if(!cyaPop(a,sp)){running=false;break;}if(!a){if(in.imm<0||(uint32_t)in.imm>=count)running=false;else pc=(uint32_t)in.imm;}break;
+    case CYA_DUP:if(sp<=0||!cyaPush(cyaStack[sp-1],sp,h.stackWords))running=false;break;
+    case CYA_DROP:if(!cyaPop(a,sp))running=false;break;
+    case CYA_CLEAR:tft.fillScreen((uint16_t)in.imm);break;
+    case CYA_PIXEL:if(!cyaPop(e,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else tft.drawPixel(a,b,(uint16_t)e);break;
+    case CYA_LINE:if(!cyaPop(e,sp)||!cyaPop(d,sp)||!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else tft.drawLine(a,b,c,d,(uint16_t)e);break;
+    case CYA_FILLRECT:case CYA_RECT:
+      if(!cyaPop(e,sp)||!cyaPop(d,sp)||!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
+      else if(in.op==CYA_FILLRECT)tft.fillRect(a,b,c,d,(uint16_t)e);else tft.drawRect(a,b,c,d,(uint16_t)e);break;
+    case CYA_CIRCLE:if(!cyaPop(d,sp)||!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else tft.drawCircle(a,b,c,(uint16_t)d);break;
+    case CYA_TEXT:
+      if(!cyaPop(b,sp)||in.imm<0||(uint32_t)in.imm>=h.stringSize)running=false;
+      else {const char*q=strings+in.imm;size_t rem=h.stringSize-in.imm;if(!memchr(q,0,rem))running=false;else{tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(String(q),a,b,2);}}
+      break;
+    case CYA_TOUCH:for(int i=0;i<4;i++)if(!cyaPush(cyaVars[i],sp,h.stackWords))running=false;break;
+    case CYA_WAIT:wake=millis()+(uint32_t)constrain(in.imm,1,60000);budget=0;break;
+    case CYA_TONE:if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else if(a>0)tone(26,constrain(a,50,4000),constrain(b,0,60000));else noTone(26);break;
+    case CYA_RANDOM:if(!cyaPush(in.imm>0?random(in.imm):0,sp,h.stackWords))running=false;break;
+    case CYA_TIME:if(!cyaPush((int32_t)millis(),sp,h.stackWords))running=false;break;
+    default:running=false;break;
+   }
+   if(!running)break;
+   if(pc>=count&&in.op!=CYA_JMP&&in.op!=CYA_JZ)running=false;
+   (void)here;
+  }
+  uint32_t elapsed=millis()-frameStart;if(elapsed<16)delay(16-elapsed);
+ }
+ noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
 static void notes(){
  if(!sdReady){toast("SD required");return;}
