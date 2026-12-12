@@ -85,7 +85,7 @@ static void serialService(){
  if(line.startsWith("PUT ")){int k=line.lastIndexOf(' ');if(k<5){reply("ERR SYNTAX");return;}String p=line.substring(4,k);size_t sz=(size_t)line.substring(k+1).toInt();if(!safePath(p)||!sdReady||sz>8*1024*1024){reply("ERR PATH_OR_SIZE");return;}String tmp=p+".part";File f=SD.open(tmp,FILE_WRITE);if(!f){reply("ERR OPEN");return;}reply("READY");uint8_t b[512];size_t left=sz;bool ok=true;while(left){size_t n=min(left,sizeof(b));if(!recvExact(b,n)){ok=false;break;}if(f.write(b,n)!=n){ok=false;break;}left-=n;}f.flush();f.close();if(ok){if(SD.exists(p))SD.remove(p);reply(SD.rename(tmp,p)?"OK":"ERR RENAME");}else{SD.remove(tmp);reply("ERR TIMEOUT");}return;}
  if(line.startsWith("MKDIR ")){String p=line.substring(6);reply(safePath(p)&&sdReady&&SD.mkdir(p)?"OK":"ERR MKDIR");return;}
  if(line.startsWith("DELETE ")){String p=line.substring(7);reply(safePath(p)&&sdReady&&SD.remove(p)?"OK":"ERR DELETE");return;}
- if(line=="HELP"){reply("CYDOS HELLO | INFO | PING | LIST path | GET path | PUT path size | MKDIR path | DELETE path");return;}reply("ERR UNKNOWN_COMMAND");
+ if(line=="CALIBRATE"){bool ok=calibrate();home();reply(ok?"OK":"ERR CALIBRATION");return;}\n if(line=="HELP"){reply("CYDOS HELLO | INFO | PING | LIST path | GET path | PUT path size | MKDIR path | DELETE path | CALIBRATE");return;}reply("ERR UNKNOWN_COMMAND");
 }
 void setup(){
  Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(1);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(1);loadCal();
