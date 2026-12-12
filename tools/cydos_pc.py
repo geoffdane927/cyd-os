@@ -86,7 +86,8 @@ def main():
         elif args.cmd == "delete":
             print(command(port, "DELETE " + args.path))
         elif args.cmd == "calibrate":
-            print(command(port, "CALIBRATE"))
+            port.write(b"CALIBRATE\\n"); port.flush()
+            print(read_line(port, timeout=140))
     finally:
         port.close()
 
