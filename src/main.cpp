@@ -1,0 +1,94 @@
+#include <Arduino.h>
+#include <SPI.h>
+#include <SD.h>
+#include <FS.h>
+#include <Preferences.h>
+#include <TFT_eSPI.h>
+#include <XPT2046_Touchscreen.h>
+#include <ArduinoJson.h>
+
+static constexpr int TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
+static constexpr int SD_SCK=18, SD_MISO=19, SD_MOSI=23;
+static constexpr int W=320, H=240;
+TFT_eSPI tft;
+XPT2046_Touchscreen touch(TOUCH_CS,TOUCH_IRQ);
+SPIClass sdSPI(HSPI);
+Preferences prefs;
+bool sdReady=false, calibrated=false, fileView=false;
+String currentPath="/", toastText;
+uint32_t toastUntil=0;
+struct Affine {float a,b,c,d,e,f;} tm;
+
+static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0;}
+static void toast(const String&s){toastText=s;toastUntil=millis()+1800;}
+static void header(const String&s){tft.fillRect(0,0,W,30,TFT_NAVY);tft.setTextColor(TFT_WHITE,TFT_NAVY);tft.drawString("CYD-OS",8,8,2);tft.setTextColor(TFT_CYAN,TFT_NAVY);tft.drawRightString(s,W-8,8,2);}
+static bool solve3(float m[3][4],float o[3]){
+ for(int i=0;i<3;i++){int p=i;for(int r=i+1;r<3;r++)if(fabsf(m[r][i])>fabsf(m[p][i]))p=r;if(fabsf(m[p][i])<0.00001f)return false;
+  if(p!=i)for(int c=i;c<4;c++){float z=m[i][c];m[i][c]=m[p][c];m[p][c]=z;}
+  float q=m[i][i];for(int c=i;c<4;c++)m[i][c]/=q;
+  for(int r=0;r<3;r++)if(r!=i){q=m[r][i];for(int c=i;c<4;c++)m[r][c]-=q*m[i][c];}}
+ for(int i=0;i<3;i++)o[i]=m[i][3];return true;
+}
+static bool getTouch(int&x,int&y){
+ if(!touch.touched())return false;TS_Point p=touch.getPoint();
+ if(calibrated){x=(int)(tm.a*p.x+tm.b*p.y+tm.c);y=(int)(tm.d*p.x+tm.e*p.y+tm.f);}
+ else{x=map(p.y,370,3825,0,W);y=map(p.x,330,3700,H,0);}
+ x=constrain(x,0,W-1);y=constrain(y,0,H-1);while(touch.touched())delay(8);return true;
+}
+static void cross(int x,int y){tft.drawCircle(x,y,9,TFT_YELLOW);tft.drawFastHLine(x-14,y,28,TFT_YELLOW);tft.drawFastVLine(x,y-14,28,TFT_YELLOW);}
+static bool calibrate(){
+ const int tx[4]={22,298,22,298},ty[4]={48,48,212,212};int rx[4],ry[4];
+ tft.fillScreen(TFT_BLACK);header("Touch setup");tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawCentreString("Tap each cross in order",160,88,2);
+ for(int i=0;i<4;i++){tft.fillRect(0,130,320,24,TFT_BLACK);tft.drawCentreString("Point "+String(i+1)+" / 4",160,134,2);cross(tx[i],ty[i]);
+  uint32_t start=millis();while(!touch.touched()){if(millis()-start>30000)return false;delay(10);}
+  long sx=0,sy=0;int n=0;while(touch.touched()&&n<30){TS_Point p=touch.getPoint();sx+=p.x;sy+=p.y;n++;delay(5);}while(touch.touched())delay(5);if(!n)return false;rx[i]=sx/n;ry[i]=sy/n;tft.fillCircle(tx[i],ty[i],12,TFT_GREEN);delay(180);}
+ float mx[3][4]={{(float)rx[0],(float)ry[0],1,(float)tx[0]},{(float)rx[1],(float)ry[1],1,(float)tx[1]},{(float)rx[2],(float)ry[2],1,(float)tx[2]}};
+ float my[3][4]={{(float)rx[0],(float)ry[0],1,(float)ty[0]},{(float)rx[1],(float)ry[1],1,(float)ty[1]},{(float)rx[2],(float)ry[2],1,(float)ty[2]}};
+ float a[3],b[3];if(!solve3(mx,a)||!solve3(my,b))return false;tm={a[0],a[1],a[2],b[0],b[1],b[2]};
+ prefs.begin("cydos",false);prefs.putFloat("a",tm.a);prefs.putFloat("b",tm.b);prefs.putFloat("c",tm.c);prefs.putFloat("d",tm.d);prefs.putFloat("e",tm.e);prefs.putFloat("f",tm.f);prefs.putBool("cal",true);prefs.end();calibrated=true;return true;
+}
+static void loadCal(){prefs.begin("cydos",true);calibrated=prefs.getBool("cal",false);if(calibrated)tm={prefs.getFloat("a"),prefs.getFloat("b"),prefs.getFloat("c"),prefs.getFloat("d"),prefs.getFloat("e"),prefs.getFloat("f")};prefs.end();}
+static void tile(int x,int y,const char*g,const char*l,uint16_t c){tft.fillRoundRect(x,y,88,70,9,0x18E3);tft.drawRoundRect(x,y,88,70,9,0x4208);tft.fillRoundRect(x+27,y+7,34,32,7,c);tft.setTextColor(TFT_WHITE, c);tft.drawCentreString(g,x+44,y+14,2);tft.setTextColor(TFT_WHITE,0x18E3);tft.drawCentreString(l,x+44,y+47,2);}
+static void home(){fileView=false;tft.fillScreen(0x0841);header("Personal");tft.setTextColor(TFT_LIGHTGREY,0x0841);tft.drawString("Your pocket computer",10,38,2);
+ tile(14,62,"TXT","Notes",0x07E0);tile(116,62,"SD","Files",0x001F);tile(218,62,"123","Calc",0xFBE0);tile(65,145,"APP","Apps",0x780F);tile(167,145,"SET","Setup",0x7BEF);
+ tft.fillRect(0,226,320,14,TFT_NAVY);tft.setTextColor(sdReady?TFT_GREEN:TFT_ORANGE,TFT_NAVY);tft.drawString(sdReady?"SD READY":"NO SD CARD",8,227,1);tft.setTextColor(TFT_LIGHTGREY,TFT_NAVY);tft.drawRightString("USB SERIAL 115200",312,227,1);}
+static void files(){
+ fileView=true;tft.fillScreen(0x0841);header("Files");tft.setTextColor(TFT_CYAN,0x0841);tft.drawString(currentPath,8,36,2);
+ if(!sdReady){tft.setTextColor(TFT_ORANGE,0x0841);tft.drawString("Insert FAT32 SD card",8,80,2);return;}
+ File d=SD.open(currentPath);if(!d||!d.isDirectory()){toast("Folder unavailable");home();return;}
+ int y=60;File f=d.openNextFile();while(f&&y<218){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);tft.fillRoundRect(6,y,308,31,4,0x18E3);tft.setTextColor(f.isDirectory()?TFT_CYAN:TFT_WHITE,0x18E3);tft.drawString((f.isDirectory()?"[DIR] ":"      ")+n,12,y+8,2);if(!f.isDirectory()){tft.setTextColor(TFT_LIGHTGREY,0x18E3);tft.drawRightString(String((unsigned long)f.size())+" B",306,y+9,1);}y+=35;f.close();f=d.openNextFile();}f.close();d.close();tft.fillRect(0,224,320,16,TFT_NAVY);tft.setTextColor(TFT_WHITE,TFT_NAVY);tft.drawString("Tap item  |  Home",8,226,1);
+}
+static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(0x0841);header("SD App");tft.setTextColor(TFT_CYAN,0x0841);tft.drawString(n,12,48,4);tft.setTextColor(TFT_WHITE,0x0841);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,TFT_BLUE);tft.setTextColor(TFT_WHITE,TFT_BLUE);tft.drawCentreString(btn,110,178,2);tft.setTextColor(TFT_LIGHTGREY,0x0841);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
+static void runApp(const String&path){
+ if(!safePath(path)||!path.endsWith(".cya")){toast("Not a CYD-OS app");return;}File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}JsonDocument doc;auto err=deserializeJson(doc,f);f.close();if(err){toast("Invalid app package");return;}
+ String name=doc["name"]|"Unnamed app",body=doc["text"]|"App loaded from SD",button=doc["button"]|"Run",action=doc["action"]|"toast";uint32_t count=0;appScreen(name,body,button);
+ while(true){int x,y;if(getTouch(x,y)){if(y>150&&x<220){if(action=="counter"){count++;appScreen(name,"Button pressed "+String(count)+" times.",button);}else if(action=="open-files"){currentPath="/";files();return;}else appScreen(name,"Hello from an SD-card app!",button);}else break;}delay(12);}home();
+}
+static void notes(){if(!sdReady){toast("SD required");return;}if(!SD.exists("/CYDOS"))SD.mkdir("/CYDOS");File f=SD.open("/CYDOS/notes.txt",FILE_APPEND);if(f){f.println("New note created at "+String(millis()/1000)+" seconds");f.close();}tft.fillScreen(0x0841);header("Notes");tft.setTextColor(TFT_WHITE,0x0841);tft.drawString("NOTES",12,50,4);tft.drawString("Saved to /CYDOS/notes.txt",12,110,2);tft.drawString("Edit from your PC over USB.",12,140,2);delay(1000);home();}
+static void calculator(){tft.fillScreen(0x0841);header("Calculator");tft.setTextColor(TFT_WHITE,0x0841);tft.drawCentreString("Calculator",160,80,4);tft.drawCentreString("Calculator UI is next on the roadmap",160,130,2);delay(900);home();}
+static void settings(){tft.fillScreen(0x0841);header("Settings");tft.setTextColor(TFT_WHITE,0x0841);tft.drawString("Touch calibration",12,54,2);tft.drawString(String("SD card: ")+(sdReady?"Ready":"Not found"),12,84,2);tft.fillRoundRect(12,158,140,42,7,TFT_BLUE);tft.setTextColor(TFT_WHITE,TFT_BLUE);tft.drawCentreString("CALIBRATE",82,172,2);tft.fillRoundRect(168,158,140,42,7,TFT_DARKGREY);tft.drawCentreString("HOME",238,172,2);uint32_t st=millis();while(millis()-st<20000){int x,y;if(getTouch(x,y)){if(y>150&&x<160){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");}home();return;}delay(10);}home();}
+static void ui(){
+ int x,y;if(!getTouch(x,y))return;
+ if(fileView){if(y<52&&x<90){if(currentPath!="/"){int k=currentPath.lastIndexOf('/');currentPath=k<=0?"/":currentPath.substring(0,k);files();}else home();return;}
+  if(y>=60&&y<220){int row=(y-60)/35;File d=SD.open(currentPath);if(!d)return;File f=d.openNextFile();for(int i=0;f&&i<row;i++){f.close();f=d.openNextFile();}if(f){String n=f.name();bool dir=f.isDirectory();f.close();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);if(dir){currentPath+=(currentPath=="/"?"":"/")+n;files();}else if(n.endsWith(".cya"))runApp(currentPath+(currentPath=="/"?"":"/")+n);else toast("File: "+n);}d.close();}return;}
+ if(y>=62&&y<135){if(x<108)notes();else if(x<212){currentPath="/";files();}else calculator();}
+ else if(y>=145&&y<220){if(x<160){currentPath="/APPS";if(!sdReady||!SD.exists("/APPS"))toast("Create /APPS on SD");else files();}else settings();}
+}
+static bool recvExact(uint8_t*b,size_t n,uint32_t timeout=30000){size_t got=0;uint32_t last=millis();while(got<n&&millis()-last<timeout){int a=Serial.available();if(a>0){size_t take=min((size_t)a,n-got);size_t r=Serial.readBytes((char*)b+got,take);got+=r;last=millis();}else delay(1);}return got==n;}
+static void reply(const String&s){Serial.println(s);}
+static void serialService(){
+ if(!Serial.available())return;String line=Serial.readStringUntil('\n');line.trim();
+ if(line=="CYDOS HELLO"){reply("CYDOS/1 READY");return;}if(line=="PING"){reply("PONG");return;}
+ if(line=="INFO"){reply("CYDOS/1 SD="+String(sdReady?"1":"0")+" SCREEN=320x240");return;}
+ if(line.startsWith("LIST ")){String p=line.substring(5);if(!safePath(p)||!sdReady){reply("ERR PATH_OR_SD");return;}File d=SD.open(p);if(!d||!d.isDirectory()){reply("ERR NOT_DIR");return;}File f=d.openNextFile();while(f){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);Serial.print(f.isDirectory()?"D\t":"F\t");Serial.print(n);Serial.print("\t");Serial.println((unsigned long)f.size());f.close();f=d.openNextFile();}f.close();d.close();reply(".");return;}
+ if(line.startsWith("GET ")){String p=line.substring(4);if(!safePath(p)||!sdReady){reply("ERR PATH_OR_SD");return;}File f=SD.open(p,FILE_READ);if(!f||f.isDirectory()){reply("ERR NOT_FILE");return;}size_t sz=f.size();Serial.print("DATA ");Serial.println((unsigned long)sz);uint8_t b[512];while(f.available()){size_t n=f.read(b,sizeof(b));if(n)Serial.write(b,n);else break;}f.close();Serial.print("\nDONE\n");return;}
+ if(line.startsWith("PUT ")){int k=line.lastIndexOf(' ');if(k<5){reply("ERR SYNTAX");return;}String p=line.substring(4,k);size_t sz=(size_t)line.substring(k+1).toInt();if(!safePath(p)||!sdReady||sz>8*1024*1024){reply("ERR PATH_OR_SIZE");return;}String tmp=p+".part";File f=SD.open(tmp,FILE_WRITE);if(!f){reply("ERR OPEN");return;}reply("READY");uint8_t b[512];size_t left=sz;bool ok=true;while(left){size_t n=min(left,sizeof(b));if(!recvExact(b,n)){ok=false;break;}if(f.write(b,n)!=n){ok=false;break;}left-=n;}f.flush();f.close();if(ok){if(SD.exists(p))SD.remove(p);reply(SD.rename(tmp,p)?"OK":"ERR RENAME");}else{SD.remove(tmp);reply("ERR TIMEOUT");}return;}
+ if(line.startsWith("MKDIR ")){String p=line.substring(6);reply(safePath(p)&&sdReady&&SD.mkdir(p)?"OK":"ERR MKDIR");return;}
+ if(line.startsWith("DELETE ")){String p=line.substring(7);reply(safePath(p)&&sdReady&&SD.remove(p)?"OK":"ERR DELETE");return;}
+ if(line=="HELP"){reply("CYDOS HELLO | INFO | PING | LIST path | GET path | PUT path size | MKDIR path | DELETE path");return;}reply("ERR UNKNOWN_COMMAND");
+}
+void setup(){
+ Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(1);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(1);loadCal();
+ sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");home();if(!calibrated)toast("Open Setup to calibrate touch");
+}
+void loop(){serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
