@@ -99,7 +99,7 @@ static void runApp(const String&path){
  CyaHeader h;
  if(f.read((uint8_t*)&h,sizeof(h))!=sizeof(h)||memcmp(h.magic,"CYA2",4)||h.version!=2||h.headerSize!=sizeof(h)||
     !h.codeSize||h.codeSize>32768||h.codeSize%sizeof(CyaInstruction)||h.stringSize>8192||
-    h.stackWords<8||h.stackWords>128||h.codeOffset<sizeof(h)||h.stringOffset<h.codeOffset+h.codeSize||
+    h.stackWords<8||h.stackWords>128||h.codeOffset<sizeof(h)||
     (uint64_t)h.codeOffset+h.codeSize>(uint64_t)f.size()||h.stringOffset<(uint64_t)h.codeOffset+h.codeSize||(uint64_t)h.stringOffset+h.stringSize>(uint64_t)f.size()){
    f.close();toast("Bad CYA2 package");return;
  }
@@ -154,7 +154,7 @@ static void runApp(const String&path){
     default:running=false;break;
    }
    if(!running)break;
-   if(pc>=count&&in.op!=CYA_JMP&&in.op!=CYA_JZ)running=false;
+   if(pc>=count)running=false;
    (void)here;
   }
   uint32_t elapsed=millis()-frameStart;if(elapsed<16)delay(16-elapsed);
