@@ -139,7 +139,7 @@ static void settings(){
  tft.fillRoundRect(165,116,145,34,6,theme.panelEdge);tft.drawCentreString("CALIBRATE",237,126,2);
  tft.setTextColor(theme.muted,theme.bg);tft.drawString(String("SD card: ")+(sdReady?"Ready":"Not found"),12,166,2);
  tft.fillRoundRect(165,190,145,34,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,200,2);
- uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155&&x<160){themeId=(themeId+1)%3;applyTheme();saveTheme();settings();return;}if(y>=116&&y<155&&x>=160){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=185){home();return;}}delay(10);}home();
+ uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155&&x<160){themeId=(themeId+1)%3;applyTheme();saveTheme();home();return;}if(y>=116&&y<155&&x>=160){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=185){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
