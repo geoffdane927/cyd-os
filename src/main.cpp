@@ -98,7 +98,7 @@ static void notes(){
   }
   int x,y;if(!getTouch(x,y)){delay(10);continue;}
   if(y>=198){if(x<88){if(note.length()<140)note+=" ";}else if(x<162){if(note.length())note.remove(note.length()-1);}else if(x<238){SD.remove("/CYDOS/notes.txt");File out=SD.open("/CYDOS/notes.txt",FILE_WRITE);if(out){out.print(note);out.close();toast("Note saved");}else toast("Save failed");done=true;}else done=true;redraw=true;}
-  else if(y>=101&&y<191){int row=(y-101)/30;int idx=(x-starts[row])/31;if(idx>=0&&idx<counts[row]&&note.length()<140){note+=rows[row][idx];redraw=true;}}
+  else if(y>=101&&y<191){int row=(y-101)/30;int idx=(x-starts[row])/31;if(x>=starts[row]&&x<starts[row]+counts[row]*31&&idx>=0&&idx<counts[row]&&note.length()<140){note+=rows[row][idx];redraw=true;}}
  }
  home();
 }
