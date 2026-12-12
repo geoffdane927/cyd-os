@@ -69,8 +69,9 @@ Buildable native examples are included:
 ```sh
 pio run -e native_stylophone
 pio run -e native_wireframe3d
+pio run -e native_music_player
 ```
-Their images are written to `.pio/build/native_stylophone/firmware.bin` and `.pio/build/native_wireframe3d/firmware.bin`. Install each as a separate Launcher app slot with the official serial installer, giving each a distinct app name. Do not flash either at address `0x0`. These targets use a small native runner and compile only the selected app source.
+Their images are written to `.pio/build/native_stylophone/firmware.bin`, `.pio/build/native_wireframe3d/firmware.bin`, and `.pio/build/native_music_player/firmware.bin`. Install each as a separate Launcher app slot with the official serial installer, giving each a distinct app name. Do not flash either at address `0x0`. These targets use a small native runner and compile only the selected app source.
 
 The CYD has no GPU. Wireframe and low-poly software 3D are possible; performance-heavy textured 3D is constrained by the ESP32 CPU, 320×240 SPI display, and memory. No onboard speaker is guaranteed; use a suitable external piezo/amplifier on a verified GPIO, or an amplifier connected to the ESP32 DAC. The Stylophone sample uses GPIO26 as a starter tone pin; verify it is free on your clone before connecting hardware.
 
