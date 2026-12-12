@@ -82,46 +82,34 @@ static void notes(){
  if(!SD.exists("/CYDOS"))SD.mkdir("/CYDOS");
  String note="";
  File old=SD.open("/CYDOS/notes.txt",FILE_READ);if(old){note=old.readString();old.close();note.trim();}
- bool done=false;
+ const char* rows[3]={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
+ const int starts[3]={4,20,54};
+ const int counts[3]={10,9,7};
+ const int bx[4]={8,91,166,241},bw[4]={78,70,70,70};
+ const char* labels[4]={"SPACE","DEL","SAVE","EXIT"};
+ bool done=false,redraw=true;
  while(!done){
-  tft.fillScreen(theme.bg);header("Notepad");
-  tft.fillRoundRect(6,38,308,54,5,theme.panel);tft.setTextColor(theme.text,theme.panel);
-  String shown=note.length()>34?note.substring(note.length()-34):note;
-  tft.drawString(shown,12,56,2);
-  const char* rows[3]={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
-  const int starts[3]={4,20,54};
-  const int counts[3]={10,9,7};
-  for(int row=0;row<3;row++)for(int i=0;i<counts[row];i++){
-   int x=starts[row]+i*31,y=101+row*30;
-   tft.fillRoundRect(x,y,28,25,3,theme.panel);tft.setTextColor(theme.text,theme.panel);
-   String key=String(rows[row][i]);tft.drawCentreString(key,x+14,y+5,2);
+  if(redraw){
+   redraw=false;tft.fillScreen(theme.bg);header("Notepad");
+   tft.fillRoundRect(6,38,308,54,5,theme.panel);tft.setTextColor(theme.text,theme.panel);
+   String shown=note.length()>34?note.substring(note.length()-34):note;tft.drawString(shown,12,56,2);
+   for(int row=0;row<3;row++)for(int i=0;i<counts[row];i++){int x=starts[row]+i*31,y=101+row*30;tft.fillRoundRect(x,y,28,25,3,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawCentreString(String(rows[row][i]),x+14,y+5,2);}
+   for(int i=0;i<4;i++){uint16_t col=i==2?theme.success:theme.panelEdge;tft.fillRoundRect(bx[i],198,bw[i],30,4,col);tft.setTextColor(TFT_WHITE,col);tft.drawCentreString(labels[i],bx[i]+bw[i]/2,207,2);}
   }
-  const int bx[4]={8,91,166,241},bw[4]={78,70,70,70};
-  const char* labels[4]={"SPACE","DEL","SAVE","EXIT"};
-  for(int i=0;i<4;i++){uint16_t col=i==2?theme.success:theme.panelEdge;tft.fillRoundRect(bx[i],198,bw[i],30,4,col);tft.setTextColor(TFT_WHITE,col);tft.drawCentreString(labels[i],bx[i]+bw[i]/2,207,2);}
   int x,y;if(!getTouch(x,y)){delay(10);continue;}
-  if(y>=198){if(x<88){if(note.length()<140)note+=" ";}else if(x<162){if(note.length())note.remove(note.length()-1);}else if(x<238){
-    SD.remove("/CYDOS/notes.txt");File out=SD.open("/CYDOS/notes.txt",FILE_WRITE);if(out){out.print(note);out.close();toast("Note saved");}else toast("Save failed");done=true;
-   }else done=true;
-  }else if(y>=101&&y<191){
-   int row=(y-101)/30;int idx=-1;
-   if(row==0)idx=(x-4)/31;
-   else if(row==1)idx=(x-20)/31;
-   else idx=(x-54)/31;
-   if(idx>=0&&idx<counts[row]&&note.length()<140)note+=rows[row][idx];
-  }
+  if(y>=198){if(x<88){if(note.length()<140)note+=" ";}else if(x<162){if(note.length())note.remove(note.length()-1);}else if(x<238){SD.remove("/CYDOS/notes.txt");File out=SD.open("/CYDOS/notes.txt",FILE_WRITE);if(out){out.print(note);out.close();toast("Note saved");}else toast("Save failed");done=true;}else done=true;redraw=true;}
+  else if(y>=101&&y<191){int row=(y-101)/30;int idx=(x-starts[row])/31;if(idx>=0&&idx<counts[row]&&note.length()<140){note+=rows[row][idx];redraw=true;}}
  }
  home();
 }
 static void calculator(){
- String display="0";float lhs=0;char pending=0;bool fresh=true;
+ String display="0";float lhs=0;char pending=0;bool fresh=true,redraw=true;
+ const char keys[4][4]={{'7','8','9','/'},{'4','5','6','*'},{'1','2','3','-'},{'C','0','=','+'}};
  while(true){
-  tft.fillScreen(theme.bg);header("Calculator");
-  tft.fillRoundRect(8,38,304,32,4,theme.panel);tft.setTextColor(theme.success,theme.panel);tft.drawRightString(display,302,45,4);
-  const char keys[4][4]={{'7','8','9','/'},{'4','5','6','*'},{'1','2','3','-'},{'C','0','=','+'}};
-  for(int row=0;row<4;row++)for(int col=0;col<4;col++){
-   int x=6+col*78,y=78+row*38;char k=keys[row][col];uint16_t color=(k=='+'||k=='-'||k=='*'||k=='/'||k=='=')?theme.accent:(k=='C'?theme.warning:theme.panelEdge);
-   tft.fillRoundRect(x,y,72,34,4,color);tft.setTextColor(TFT_WHITE,color);tft.drawCentreString(String(k),x+36,y+8,2);
+  if(redraw){
+   redraw=false;tft.fillScreen(theme.bg);header("Calculator");
+   tft.fillRoundRect(8,38,304,32,4,theme.panel);tft.setTextColor(theme.success,theme.panel);tft.drawRightString(display,302,45,4);
+   for(int row=0;row<4;row++)for(int col=0;col<4;col++){int x=6+col*78,y=78+row*38;char k=keys[row][col];uint16_t color=(k=='+'||k=='-'||k=='*'||k=='/'||k=='=')?theme.accent:(k=='C'?theme.warning:theme.panelEdge);tft.fillRoundRect(x,y,72,34,4,color);tft.setTextColor(TFT_WHITE,color);tft.drawCentreString(String(k),x+36,y+8,2);}
   }
   int x,y;if(!getTouch(x,y)){delay(10);continue;}if(y<32){home();return;}if(y<78||y>=230)continue;
   int row=(y-78)/38,col=x/78;if(row<0||row>3||col<0||col>3)continue;char k=keys[row][col];
@@ -129,6 +117,7 @@ static void calculator(){
   else if(k=='C'){display="0";lhs=0;pending=0;fresh=true;}
   else if(k=='+'||k=='-'||k=='*'||k=='/'){lhs=display.toFloat();pending=k;fresh=true;}
   else if(k=='='&&pending){float rhs=display.toFloat(),v=rhs;if(pending=='+')v=lhs+rhs;else if(pending=='-')v=lhs-rhs;else if(pending=='*')v=lhs*rhs;else if(pending=='/')v=rhs==0?0:lhs/rhs;display=String(v,4);while(display.indexOf('.')>=0&&display.endsWith("0"))display.remove(display.length()-1);if(display.endsWith("."))display.remove(display.length()-1);pending=0;fresh=true;}
+  redraw=true;
  }
 }
 static void settings(){
