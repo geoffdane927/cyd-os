@@ -86,7 +86,8 @@ static void notes(){
   const int bx[4]={8,91,166,241},bw[4]={78,70,70,70};
   const char* labels[4]={"SPACE","DEL","SAVE","EXIT"};
   for(int i=0;i<4;i++){uint16_t col=i==2?TFT_DARKGREEN:TFT_DARKGREY;tft.fillRoundRect(bx[i],198,bw[i],30,4,col);tft.setTextColor(TFT_WHITE,col);tft.drawCentreString(labels[i],bx[i]+bw[i]/2,207,2);}
-  int x,y;if(!getTouch(x,y)){delay(10);continue;}
+  }
+  int x,y;if(!getTouch(x,y)){delay(10);continue;}redraw=true;
   if(y>=198){if(x<88){if(note.length()<140)note+=" ";}else if(x<162){if(note.length())note.remove(note.length()-1);}else if(x<238){
     SD.remove("/CYDOS/notes.txt");File out=SD.open("/CYDOS/notes.txt",FILE_WRITE);if(out){out.print(note);out.close();toast("Note saved");}else toast("Save failed");done=true;
    }else done=true;
@@ -110,7 +111,8 @@ static void calculator(){
    int x=6+col*78,y=78+row*38;char k=keys[row][col];uint16_t color=(k=='+'||k=='-'||k=='*'||k=='/'||k=='=')?TFT_BLUE:(k=='C'?TFT_MAROON:0x4208);
    tft.fillRoundRect(x,y,72,34,4,color);tft.setTextColor(TFT_WHITE,color);tft.drawCentreString(String(k),x+36,y+8,2);
   }
-  int x,y;if(!getTouch(x,y)){delay(10);continue;}if(y<32){home();return;}if(y<78||y>=230)continue;
+  }
+  int x,y;if(!getTouch(x,y)){delay(10);continue;}redraw=true;if(y<32){home();return;}if(y<78||y>=230)continue;
   int row=(y-78)/38,col=x/78;if(row<0||row>3||col<0||col>3)continue;char k=keys[row][col];
   if(k>='0'&&k<='9'){if(fresh||display=="0")display=String(k);else if(display.length()<10)display+=k;fresh=false;}
   else if(k=='C'){display="0";lhs=0;pending=0;fresh=true;}
