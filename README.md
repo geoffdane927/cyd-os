@@ -31,6 +31,13 @@ Install PlatformIO Core:
 
 The application image is .pio/build/cyd_2432s024r/firmware.bin. This is an app image, not a complete flash image. Do not flash it at address 0x0. Install it through Launcher as a separate app/firmware slot. Check that Launcher has a free app partition large enough before installing; do not erase or repartition the existing Launcher installation.
 
+For USB-only installation, use the official Launcher serial installer from [Launcher/tools/serial_flasher.py](https://raw.githubusercontent.com/bmorcelli/Launcher/main/tools/serial_flasher.py):
+
+    py -m pip install pyserial esptool
+    py serial_flasher.py -f .pio/build/cyd_2432s024r/firmware.bin -p COM4 -n CYD-OS
+
+The first install creates a separate Launcher app slot. For a later update of that same CYD-OS slot, use the installer's --overwrite option. Do not use esptool write-flash at address 0x0. The Launcher serial installer transfers only the app image and leaves Launcher itself in place.
+
 ## Windows SD manager
 
 Install pyserial:
