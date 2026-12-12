@@ -63,7 +63,8 @@ static bool calibrate(){
 static void loadCal(){prefs.begin("cydos",true);calibrated=prefs.getBool("cal",false);if(calibrated)tm={prefs.getFloat("a"),prefs.getFloat("b"),prefs.getFloat("c"),prefs.getFloat("d"),prefs.getFloat("e"),prefs.getFloat("f")};prefs.end();}
 static void tile(int x,int y,const char*g,const char*l,uint16_t c){tft.fillRoundRect(x,y,88,70,9,theme.tile);tft.drawRoundRect(x,y,88,70,9,theme.panelEdge);tft.fillRoundRect(x+27,y+7,34,32,7,c);tft.setTextColor(TFT_WHITE,c);tft.drawCentreString(g,x+44,y+14,2);tft.setTextColor(theme.text,theme.tile);tft.drawCentreString(l,x+44,y+47,2);}
 static void home(){fileView=false;tft.fillScreen(theme.bg);header("Personal");tft.setTextColor(theme.muted,theme.bg);tft.drawString("Your pocket computer",10,38,2);
- tile(65,92,"APP","Apps",0x780F);tile(167,92,"SET","Settings",0x7BEF);\n tft.setTextColor(theme.muted,theme.bg);tft.drawCentreString("Apps are loaded from the SD card",160,178,2);tft.drawCentreString("Transfer packages with the PC tool",160,198,1);
+ tile(65,92,"APP","Apps",0x780F);tile(167,92,"SET","Settings",0x7BEF);
+ tft.setTextColor(theme.muted,theme.bg);tft.drawCentreString("Apps are loaded from the SD card",160,178,2);tft.drawCentreString("Transfer packages with the PC tool",160,198,1);
  tft.fillRect(0,226,320,14,theme.bar);tft.setTextColor(sdReady?theme.success:theme.warning,theme.bar);tft.drawString(sdReady?"SD READY":"NO SD CARD",8,227,1);tft.setTextColor(theme.muted,theme.bar);tft.drawRightString("USB SERIAL 115200",312,227,1);}
 static void files(){
  fileView=true;tft.fillScreen(theme.bg);header("Files");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(currentPath,8,36,2);
