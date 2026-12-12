@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <string.h>
 #include <SPI.h>
 #include <SD.h>
 #include <FS.h>
