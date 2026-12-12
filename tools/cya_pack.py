@@ -14,7 +14,7 @@ def assemble(src):
   if ":" in line:
    label,rest=line.split(":",1); label=label.strip()
    if label in labels: raise ValueError("duplicate label "+label)
-   labels[label]=len(rows); line=rest.strip()
+   labels[label]=sum(3 if row[0]=="text" else 1 for row in rows); line=rest.strip()
    if not line: continue
   a=shlex.split(line); op=a.pop(0).lower()
   if op not in OPS: raise ValueError("unknown op "+op)
