@@ -15,10 +15,18 @@ jobs:
         with:
           path: ~/.platformio
           key: platformio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
-      - run: pip install platformio
+      - run: pip install platformio pyserial
+      - name: Validate PC tools and package sample SD apps
+        run: |
+          python -m py_compile tools/cya_pack.py tools/cydos_pc.py
+          mkdir -p dist/APPS
+          python tools/cya_pack.py apps/hello.asm dist/APPS/hello.cya
+          python tools/cya_pack.py apps/touch_paint.asm dist/APPS/touch_paint.cya
       - run: pio run -e cyd_2432s024r
+      - name: Assemble distributable bundle
+        run: cp .pio/build/cyd_2432s024r/firmware.bin dist/firmware.bin
       - uses: actions/upload-artifact@v4
         with:
-          name: cyd-os-firmware
-          path: .pio/build/*/firmware.bin
+          name: cyd-os-sd-app-bundle
+          path: dist/
           if-no-files-found: error
