@@ -6,7 +6,7 @@ A compact PDA-style environment for the ESP32-024 / CYD-2432S024R: ESP32, 2.4-in
 
 - Installs as a separate application managed by ESP32 Launcher. It does not replace Launcher, the bootloader, or the partition table.
 - Keeps user applications on the SD card as small interpreted .cya packages rather than using internal flash for every app.
-- Includes a home screen, SD browser, starter notes utility, calculator placeholder, settings, and touch calibration.
+- Includes a home screen, SD browser, on-device notepad with touch keyboard, four-function calculator, settings, and touch calibration.
 - Provides a Windows USB-serial file manager for SD card transfers over the board's CH340 connection.
 
 ## USB limitation
@@ -20,7 +20,7 @@ This target follows the upstream Launcher CYD-2432S024R board definition:
 - XPT2046 resistive touch: CS 33, IRQ 36, shared display SPI bus.
 - SD: CS 5, SCLK 18, MISO 19, MOSI 23.
 
-The app has a four-point touch calibration wizard. The initial touch transform is provisional; run calibration in Settings before relying on touch. Pin mappings are taken from Launcher, not guessed from a similar CYD model.
+The app has a four-point touch calibration wizard. Run calibration in Settings, or send the PC utility command shown below if touch alignment makes the Settings button difficult to use. Pin mappings are taken from Launcher, not guessed from a similar CYD model.
 
 ## Build
 
@@ -42,7 +42,7 @@ Close Arduino Serial Monitor or any other program using COM4. With CYD-OS runnin
     py tools/cydos_pc.py --port COM4 info
     py tools/cydos_pc.py --port COM4 ls /
     py tools/cydos_pc.py --port COM4 put .\myfile.txt /myfile.txt
-    py tools/cydos_pc.py --port COM4 get /myfile.txt
+    py tools/cydos_pc.py --port COM4 get /myfile.txt\n    py tools/cydos_pc.py --port COM4 calibrate\n    py tools/cydos_pc.py --port COM4 put apps/hello.cya /APPS/hello.cya
 
 The default baud rate is 115200.
 
@@ -63,4 +63,4 @@ Supported starter actions are toast, counter, and open-files. This is a delibera
 
 ## Development status
 
-Initial development build; not yet compiled or tested on the physical board. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, and serial transfers still need build/bench verification on the individual clone. The calculator screen is currently a placeholder.
+Initial development build; not yet compiled or tested on the physical board. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, and serial transfers still need build/bench verification on the individual clone. The calculator and basic notepad are implemented. The app runtime is intentionally small and declarative; it is not a native code loader.
