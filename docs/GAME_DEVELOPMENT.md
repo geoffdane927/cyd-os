@@ -6,7 +6,7 @@ SD apps use the small JSON `.cya` interpreter documented in the main README. Its
 
 ## Intended game runtime
 
-The project now includes a native C++ SDK in `include/CydApp.h`. It is the multipurpose route: apps can implement their own game loops, rendering, 3D math, sound synthesis, file formats, music playback, and UI without being constrained to a small JSON action vocabulary. The current OS shell still needs an app dispatcher before it can launch SDK app classes from its own Apps screen. Native apps are compiled as separate Launcher-managed firmware slots; the project does not load arbitrary native binaries from SD.
+The project now includes a native C++ SDK in `include/CydApp.h` and a native runner. Buildable targets include a Stylophone, software wireframe 3D demo, and SD WAV music player. Apps can implement their own game loops, rendering, 3D math, sound synthesis, file formats, music playback, and UI without being constrained to a small JSON action vocabulary. Native apps are compiled as separate Launcher-managed firmware slots; the project does not load arbitrary native binaries from SD.
 
 A bounded 2D bytecode/command VM may still be useful later for portable SD-hosted mini-apps, but it should be an optional layer, not the ceiling of what developers can build.
 
