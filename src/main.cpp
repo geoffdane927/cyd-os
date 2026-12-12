@@ -144,7 +144,7 @@ static void runApp(const String&path){
       else if(in.op==CYA_FILLRECT)tft.fillRect(a,b,c,d,(uint16_t)e);else tft.drawRect(a,b,c,d,(uint16_t)e);break;
     case CYA_CIRCLE:if(!cyaPop(d,sp)||!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else tft.drawCircle(a,b,c,(uint16_t)d);break;
     case CYA_TEXT:
-      if(!cyaPop(b,sp)||in.imm<0||(uint32_t)in.imm>=h.stringSize)running=false;
+      if(!cyaPop(b,sp)||!cyaPop(a,sp)||in.imm<0||(uint32_t)in.imm>=h.stringSize)running=false;
       else {const char*q=strings+in.imm;size_t rem=h.stringSize-in.imm;if(!memchr(q,0,rem))running=false;else{tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(String(q),a,b,2);}}
       break;
     case CYA_TOUCH:for(int i=0;i<4;i++)if(!cyaPush(cyaVars[i],sp,h.stackWords))running=false;break;
