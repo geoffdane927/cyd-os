@@ -18,7 +18,10 @@ struct TouchPoint {
   bool down = false;
   int16_t rawX = 0;
   int16_t rawY = 0;
+  int16_t x = 0;
+  int16_t y = 0;
 };
+bool cydMapTouch(int16_t rawX,int16_t rawY,int16_t& x,int16_t& y);
 
 inline TFT_eSPI& display() { return tft; }
 inline uint32_t millisNow() { return ::millis(); }
@@ -35,6 +38,7 @@ inline bool touchRead(TouchPoint& out) {
   TS_Point p = touch.getPoint();
   out.rawX = p.x;
   out.rawY = p.y;
+  cydMapTouch(out.rawX,out.rawY,out.x,out.y);
   return true;
 }
 // Tone output is deliberately pin-selectable: this CYD clone has no
