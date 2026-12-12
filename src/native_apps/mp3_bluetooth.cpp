@@ -11,7 +11,6 @@ class BluetoothMP3App final : public CydApp {
   File file;
   mp3dec_t decoder;
   static constexpr int IN_SIZE=4096;
-  static uint8_t input[IN_SIZE];
   static int16_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
   static int pcmCount,pcmPos;
   static BluetoothMP3App* self;
@@ -48,7 +47,6 @@ class BluetoothMP3App final : public CydApp {
     }
     return true;
   }
-  static uint8_t input[IN_SIZE];
 public:
   const char*name()const override{return "Bluetooth MP3";}
   void begin()override{
@@ -65,7 +63,6 @@ public:
   void end()override{bt.end();if(file)file.close();self=nullptr;}
 };
 BluetoothMP3App* BluetoothMP3App::self=nullptr;
-uint8_t BluetoothMP3App::input[BluetoothMP3App::IN_SIZE];
 int16_t BluetoothMP3App::pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
 int BluetoothMP3App::pcmCount=0;
 int BluetoothMP3App::pcmPos=0;
