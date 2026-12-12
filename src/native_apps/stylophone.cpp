@@ -21,10 +21,8 @@ public:
     Cyd::TouchPoint p;
     if(!Cyd::touchRead(p)){if(active!=-1){Cyd::silence(BUZZER_PIN);active=-1;}return;}
     // Raw touch requires per-device calibration; these are starter defaults.
-    int sx=map(p.rawY,370,3825,0,320);
-    int sy=map(p.rawX,330,3700,240,0);
-    int next=(sx-24)/34;
-    if(sy>=78&&sy<=190&&sx>=24&&sx<296&&next>=0&&next<8){
+    int next=(p.x-24)/34;
+    if(p.y>=78&&p.y<=190&&p.x>=24&&p.x<296&&next>=0&&next<8){
       if(next!=active){active=next;Cyd::toneOut(BUZZER_PIN,notes[active]);}
     }else if(active!=-1){Cyd::silence(BUZZER_PIN);active=-1;}
   }
