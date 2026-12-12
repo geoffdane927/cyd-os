@@ -85,6 +85,8 @@ def main():
             print(command(port, "MKDIR " + args.path))
         elif args.cmd == "delete":
             print(command(port, "DELETE " + args.path))
+        elif args.cmd == "calibrate":
+            print(command(port, "CALIBRATE"))
     finally:
         port.close()
 
