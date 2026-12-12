@@ -8,6 +8,7 @@ A compact PDA-style environment for the ESP32-024 / CYD-2432S024R: ESP32, 2.4-in
 - Keeps user applications on the SD card as small interpreted .cya packages rather than using internal flash for every app.
 - Includes a home screen, SD browser, on-device notepad with touch keyboard, four-function calculator, appearance settings, and touch calibration.
 - Offers three persistent themes: iOS 6-inspired blue/light, Android 1.x-inspired dark/green, and a classic dark theme. Change them from Setup → Next Theme; the selection is saved in ESP32 NVS.
+- Built-in Notepad and Calculator now render their screens only when content changes instead of repainting the entire display continuously while idle.
 - Provides a Windows USB-serial file manager for SD card transfers over the board's CH340 connection.
 
 ## USB limitation
