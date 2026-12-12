@@ -14,6 +14,19 @@ TFT_eSPI tft;
 XPT2046_Touchscreen touch(TOUCH_CS,TOUCH_IRQ);
 SPIClass sdSPI(HSPI);
 Preferences prefs;
+enum ThemeId : uint8_t { THEME_IOS6=0, THEME_ANDROID=1, THEME_CLASSIC=2 };
+struct Palette { uint16_t bg,panel,panelEdge,bar,text,muted,accent,accent2,tile,success,warning; };
+static Palette theme;
+static uint8_t themeId=THEME_IOS6;
+static const Palette palettes[3]={
+ {0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0xFFFF,0x07E0,0xFBE0},
+ {0x0000,0x18E3,0x4208,0x0000,0xFFFF,0xBDF7,0x07E0,0x03EF,0x2104,0x07E0,0xFBE0},
+ {0x0841,0x18E3,0x4208,0x0010,0xFFFF,0xBDF7,0x07FF,0x780F,0x18E3,0x07E0,0xFBE0}
+};
+static const char* themeNames[3]={"iOS 6","Android 1.x","Classic"};
+static void applyTheme(){theme=palettes[themeId%3];}
+static void saveTheme(){prefs.begin("cydos",false);prefs.putUChar("theme",themeId);prefs.end();}
+static void loadTheme(){prefs.begin("cydos",true);themeId=prefs.getUChar("theme",THEME_IOS6);prefs.end();applyTheme();}
 bool sdReady=false, calibrated=false, fileView=false;
 String currentPath="/", toastText;
 uint32_t toastUntil=0;
@@ -21,7 +34,7 @@ struct Affine {float a,b,c,d,e,f;} tm;
 
 static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0;}
 static void toast(const String&s){toastText=s;toastUntil=millis()+1800;}
-static void header(const String&s){tft.fillRect(0,0,W,30,TFT_NAVY);tft.setTextColor(TFT_WHITE,TFT_NAVY);tft.drawString("CYD-OS",8,8,2);tft.setTextColor(TFT_CYAN,TFT_NAVY);tft.drawRightString(s,W-8,8,2);}
+static void header(const String&s){tft.fillRect(0,0,W,30,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString("CYD-OS",8,8,2);tft.setTextColor(theme.accent2,theme.bar);tft.drawRightString(s,W-8,8,2);}
 static bool solve3(float m[3][4],float o[3]){
  for(int i=0;i<3;i++){int p=i;for(int r=i+1;r<3;r++)if(fabsf(m[r][i])>fabsf(m[p][i]))p=r;if(fabsf(m[p][i])<0.00001f)return false;
   if(p!=i)for(int c=i;c<4;c++){float z=m[i][c];m[i][c]=m[p][c];m[p][c]=z;}
@@ -48,17 +61,17 @@ static bool calibrate(){
  prefs.begin("cydos",false);prefs.putFloat("a",tm.a);prefs.putFloat("b",tm.b);prefs.putFloat("c",tm.c);prefs.putFloat("d",tm.d);prefs.putFloat("e",tm.e);prefs.putFloat("f",tm.f);prefs.putBool("cal",true);prefs.end();calibrated=true;return true;
 }
 static void loadCal(){prefs.begin("cydos",true);calibrated=prefs.getBool("cal",false);if(calibrated)tm={prefs.getFloat("a"),prefs.getFloat("b"),prefs.getFloat("c"),prefs.getFloat("d"),prefs.getFloat("e"),prefs.getFloat("f")};prefs.end();}
-static void tile(int x,int y,const char*g,const char*l,uint16_t c){tft.fillRoundRect(x,y,88,70,9,0x18E3);tft.drawRoundRect(x,y,88,70,9,0x4208);tft.fillRoundRect(x+27,y+7,34,32,7,c);tft.setTextColor(TFT_WHITE, c);tft.drawCentreString(g,x+44,y+14,2);tft.setTextColor(TFT_WHITE,0x18E3);tft.drawCentreString(l,x+44,y+47,2);}
-static void home(){fileView=false;tft.fillScreen(0x0841);header("Personal");tft.setTextColor(TFT_LIGHTGREY,0x0841);tft.drawString("Your pocket computer",10,38,2);
+static void tile(int x,int y,const char*g,const char*l,uint16_t c){tft.fillRoundRect(x,y,88,70,9,theme.tile);tft.drawRoundRect(x,y,88,70,9,theme.panelEdge);tft.fillRoundRect(x+27,y+7,34,32,7,c);tft.setTextColor(TFT_WHITE,c);tft.drawCentreString(g,x+44,y+14,2);tft.setTextColor(theme.text,theme.tile);tft.drawCentreString(l,x+44,y+47,2);}
+static void home(){fileView=false;tft.fillScreen(theme.bg);header("Personal");tft.setTextColor(theme.muted,theme.bg);tft.drawString("Your pocket computer",10,38,2);
  tile(14,62,"TXT","Notes",0x07E0);tile(116,62,"SD","Files",0x001F);tile(218,62,"123","Calc",0xFBE0);tile(65,145,"APP","Apps",0x780F);tile(167,145,"SET","Setup",0x7BEF);
- tft.fillRect(0,226,320,14,TFT_NAVY);tft.setTextColor(sdReady?TFT_GREEN:TFT_ORANGE,TFT_NAVY);tft.drawString(sdReady?"SD READY":"NO SD CARD",8,227,1);tft.setTextColor(TFT_LIGHTGREY,TFT_NAVY);tft.drawRightString("USB SERIAL 115200",312,227,1);}
+ tft.fillRect(0,226,320,14,theme.bar);tft.setTextColor(sdReady?theme.success:theme.warning,theme.bar);tft.drawString(sdReady?"SD READY":"NO SD CARD",8,227,1);tft.setTextColor(theme.muted,theme.bar);tft.drawRightString("USB SERIAL 115200",312,227,1);}
 static void files(){
- fileView=true;tft.fillScreen(0x0841);header("Files");tft.setTextColor(TFT_CYAN,0x0841);tft.drawString(currentPath,8,36,2);
+ fileView=true;tft.fillScreen(theme.bg);header("Files");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(currentPath,8,36,2);
  if(!sdReady){tft.setTextColor(TFT_ORANGE,0x0841);tft.drawString("Insert FAT32 SD card",8,80,2);return;}
  File d=SD.open(currentPath);if(!d||!d.isDirectory()){toast("Folder unavailable");home();return;}
- int y=60;File f=d.openNextFile();while(f&&y<218){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);tft.fillRoundRect(6,y,308,31,4,0x18E3);tft.setTextColor(f.isDirectory()?TFT_CYAN:TFT_WHITE,0x18E3);tft.drawString((f.isDirectory()?"[DIR] ":"      ")+n,12,y+8,2);if(!f.isDirectory()){tft.setTextColor(TFT_LIGHTGREY,0x18E3);tft.drawRightString(String((unsigned long)f.size())+" B",306,y+9,1);}y+=35;f.close();f=d.openNextFile();}f.close();d.close();tft.fillRect(0,224,320,16,TFT_NAVY);tft.setTextColor(TFT_WHITE,TFT_NAVY);tft.drawString("Tap item  |  Home",8,226,1);
+ int y=60;File f=d.openNextFile();while(f&&y<218){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);tft.fillRoundRect(6,y,308,31,4,theme.panel);tft.setTextColor(f.isDirectory()?theme.accent2:theme.text,theme.panel);tft.drawString((f.isDirectory()?"[DIR] ":"      ")+n,12,y+8,2);if(!f.isDirectory()){tft.setTextColor(theme.muted,theme.panel);tft.drawRightString(String((unsigned long)f.size())+" B",306,y+9,1);}y+=35;f.close();f=d.openNextFile();}f.close();d.close();tft.fillRect(0,224,320,16,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString("Tap item  |  Home",8,226,1);
 }
-static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(0x0841);header("SD App");tft.setTextColor(TFT_CYAN,0x0841);tft.drawString(n,12,48,4);tft.setTextColor(TFT_WHITE,0x0841);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,TFT_BLUE);tft.setTextColor(TFT_WHITE,TFT_BLUE);tft.drawCentreString(btn,110,178,2);tft.setTextColor(TFT_LIGHTGREY,0x0841);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
+static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,4);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
 static void runApp(const String&path){
  if(!safePath(path)||!path.endsWith(".cya")){toast("Not a CYD-OS app");return;}File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}JsonDocument doc;auto err=deserializeJson(doc,f);f.close();if(err){toast("Invalid app package");return;}
  String name=doc["name"]|"Unnamed app",body=doc["text"]|"App loaded from SD",button=doc["button"]|"Run",action=doc["action"]|"toast";uint32_t count=0;appScreen(name,body,button);
@@ -71,8 +84,8 @@ static void notes(){
  File old=SD.open("/CYDOS/notes.txt",FILE_READ);if(old){note=old.readString();old.close();note.trim();}
  bool done=false;
  while(!done){
-  tft.fillScreen(0x0841);header("Notepad");
-  tft.fillRoundRect(6,38,308,54,5,TFT_BLACK);tft.setTextColor(TFT_WHITE,TFT_BLACK);
+  tft.fillScreen(theme.bg);header("Notepad");
+  tft.fillRoundRect(6,38,308,54,5,theme.panel);tft.setTextColor(theme.text,theme.panel);
   String shown=note.length()>34?note.substring(note.length()-34):note;
   tft.drawString(shown,12,56,2);
   const char* rows[3]={"QWERTYUIOP","ASDFGHJKL","ZXCVBNM"};
@@ -80,14 +93,13 @@ static void notes(){
   const int counts[3]={10,9,7};
   for(int row=0;row<3;row++)for(int i=0;i<counts[row];i++){
    int x=starts[row]+i*31,y=101+row*30;
-   tft.fillRoundRect(x,y,28,25,3,0x4208);tft.setTextColor(TFT_WHITE,0x4208);
+   tft.fillRoundRect(x,y,28,25,3,theme.panel);tft.setTextColor(theme.text,theme.panel);
    String key=String(rows[row][i]);tft.drawCentreString(key,x+14,y+5,2);
   }
   const int bx[4]={8,91,166,241},bw[4]={78,70,70,70};
   const char* labels[4]={"SPACE","DEL","SAVE","EXIT"};
-  for(int i=0;i<4;i++){uint16_t col=i==2?TFT_DARKGREEN:TFT_DARKGREY;tft.fillRoundRect(bx[i],198,bw[i],30,4,col);tft.setTextColor(TFT_WHITE,col);tft.drawCentreString(labels[i],bx[i]+bw[i]/2,207,2);}
-  }
-  int x,y;if(!getTouch(x,y)){delay(10);continue;}redraw=true;
+  for(int i=0;i<4;i++){uint16_t col=i==2?theme.success:theme.panelEdge;tft.fillRoundRect(bx[i],198,bw[i],30,4,col);tft.setTextColor(TFT_WHITE,col);tft.drawCentreString(labels[i],bx[i]+bw[i]/2,207,2);}
+  int x,y;if(!getTouch(x,y)){delay(10);continue;}
   if(y>=198){if(x<88){if(note.length()<140)note+=" ";}else if(x<162){if(note.length())note.remove(note.length()-1);}else if(x<238){
     SD.remove("/CYDOS/notes.txt");File out=SD.open("/CYDOS/notes.txt",FILE_WRITE);if(out){out.print(note);out.close();toast("Note saved");}else toast("Save failed");done=true;
    }else done=true;
@@ -104,15 +116,14 @@ static void notes(){
 static void calculator(){
  String display="0";float lhs=0;char pending=0;bool fresh=true;
  while(true){
-  tft.fillScreen(0x0841);header("Calculator");
-  tft.fillRoundRect(8,38,304,32,4,TFT_BLACK);tft.setTextColor(TFT_GREEN,TFT_BLACK);tft.drawRightString(display,302,45,4);
+  tft.fillScreen(theme.bg);header("Calculator");
+  tft.fillRoundRect(8,38,304,32,4,theme.panel);tft.setTextColor(theme.success,theme.panel);tft.drawRightString(display,302,45,4);
   const char keys[4][4]={{'7','8','9','/'},{'4','5','6','*'},{'1','2','3','-'},{'C','0','=','+'}};
   for(int row=0;row<4;row++)for(int col=0;col<4;col++){
-   int x=6+col*78,y=78+row*38;char k=keys[row][col];uint16_t color=(k=='+'||k=='-'||k=='*'||k=='/'||k=='=')?TFT_BLUE:(k=='C'?TFT_MAROON:0x4208);
+   int x=6+col*78,y=78+row*38;char k=keys[row][col];uint16_t color=(k=='+'||k=='-'||k=='*'||k=='/'||k=='=')?theme.accent:(k=='C'?theme.warning:theme.panelEdge);
    tft.fillRoundRect(x,y,72,34,4,color);tft.setTextColor(TFT_WHITE,color);tft.drawCentreString(String(k),x+36,y+8,2);
   }
-  }
-  int x,y;if(!getTouch(x,y)){delay(10);continue;}redraw=true;if(y<32){home();return;}if(y<78||y>=230)continue;
+  int x,y;if(!getTouch(x,y)){delay(10);continue;}if(y<32){home();return;}if(y<78||y>=230)continue;
   int row=(y-78)/38,col=x/78;if(row<0||row>3||col<0||col>3)continue;char k=keys[row][col];
   if(k>='0'&&k<='9'){if(fresh||display=="0")display=String(k);else if(display.length()<10)display+=k;fresh=false;}
   else if(k=='C'){display="0";lhs=0;pending=0;fresh=true;}
@@ -120,7 +131,16 @@ static void calculator(){
   else if(k=='='&&pending){float rhs=display.toFloat(),v=rhs;if(pending=='+')v=lhs+rhs;else if(pending=='-')v=lhs-rhs;else if(pending=='*')v=lhs*rhs;else if(pending=='/')v=rhs==0?0:lhs/rhs;display=String(v,4);while(display.indexOf('.')>=0&&display.endsWith("0"))display.remove(display.length()-1);if(display.endsWith("."))display.remove(display.length()-1);pending=0;fresh=true;}
  }
 }
-static void settings(){tft.fillScreen(0x0841);header("Settings");tft.setTextColor(TFT_WHITE,0x0841);tft.drawString("Touch calibration",12,54,2);tft.drawString(String("SD card: ")+(sdReady?"Ready":"Not found"),12,84,2);tft.fillRoundRect(12,158,140,42,7,TFT_BLUE);tft.setTextColor(TFT_WHITE,TFT_BLUE);tft.drawCentreString("CALIBRATE",82,172,2);tft.fillRoundRect(168,158,140,42,7,TFT_DARKGREY);tft.drawCentreString("HOME",238,172,2);uint32_t st=millis();while(millis()-st<20000){int x,y;if(getTouch(x,y)){if(y>150&&x<160){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");}home();return;}delay(10);}home();}
+static void settings(){
+ tft.fillScreen(theme.bg);header("Customize");
+ tft.setTextColor(theme.text,theme.bg);tft.drawString("Appearance",12,43,2);
+ tft.fillRoundRect(10,66,300,42,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,79,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString(themeNames[themeId],298,79,2);
+ tft.fillRoundRect(10,116,145,34,6,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString("NEXT THEME",82,126,2);
+ tft.fillRoundRect(165,116,145,34,6,theme.panelEdge);tft.drawCentreString("CALIBRATE",237,126,2);
+ tft.setTextColor(theme.muted,theme.bg);tft.drawString(String("SD card: ")+(sdReady?"Ready":"Not found"),12,166,2);
+ tft.fillRoundRect(165,190,145,34,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,200,2);
+ uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155&&x<160){themeId=(themeId+1)%3;applyTheme();saveTheme();settings();return;}if(y>=116&&y<155&&x>=160){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=185){home();return;}}delay(10);}home();
+}
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
  if(fileView){if(y<52&&x<90){if(currentPath!="/"){int k=currentPath.lastIndexOf('/');currentPath=k<=0?"/":currentPath.substring(0,k);files();}else home();return;}
@@ -143,7 +163,7 @@ static void serialService(){
  if(line=="HELP"){reply("CYDOS HELLO | INFO | PING | LIST path | GET path | PUT path size | MKDIR path | DELETE path | CALIBRATE");return;}reply("ERR UNKNOWN_COMMAND");
 }
 void setup(){
- Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(1);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(1);loadCal();
+ Serial.begin(115200);Serial.setTimeout(50);loadTheme();SPI.begin(14,12,13,15);tft.init();tft.setRotation(1);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(1);loadCal();
  sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");home();if(!calibrated)toast("Open Setup to calibrate touch");
 }
 void loop(){serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
