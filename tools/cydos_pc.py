@@ -42,7 +42,7 @@ def main():
     get = subs.add_parser("get"); get.add_argument("remote"); get.add_argument("local", nargs="?")
     put = subs.add_parser("put"); put.add_argument("local"); put.add_argument("remote")
     mkdir = subs.add_parser("mkdir"); mkdir.add_argument("path")
-    delete = subs.add_parser("delete"); delete.add_argument("path")
+    delete = subs.add_parser("delete"); delete.add_argument("path")\n    subs.add_parser("calibrate")
     args = parser.parse_args()
     port = connect(args.port)
     try:
