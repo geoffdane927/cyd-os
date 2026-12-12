@@ -65,7 +65,14 @@ There are two distinct app types:
 
 Native C++ apps are compiled into separate firmware images and installed as separate Launcher-managed app slots. The current OS does **not** dynamically load native code from the SD card; it also does not yet include the native app dispatcher that launches SDK classes from the OS shell. Do not treat the examples as ready-to-install binaries. They are source templates for separately compiled native apps. This avoids pretending an ESP32 can safely execute arbitrary desktop-style binaries from an SD card.
 
-The CYD has no GPU. Wireframe and low-poly software 3D are possible; performance-heavy textured 3D is constrained by the ESP32 CPU, 320×240 SPI display, and memory. No onboard speaker is guaranteed; use a suitable external piezo/amplifier on a verified GPIO, or an amplifier connected to the ESP32 DAC.
+Buildable native examples are included:
+```sh
+pio run -e native_stylophone
+pio run -e native_wireframe3d
+```
+Their images are written to `.pio/build/native_stylophone/firmware.bin` and `.pio/build/native_wireframe3d/firmware.bin`. Install each as a separate Launcher app slot with the official serial installer, giving each a distinct app name. Do not flash either at address `0x0`. These targets use a small native runner and compile only the selected app source.
+
+The CYD has no GPU. Wireframe and low-poly software 3D are possible; performance-heavy textured 3D is constrained by the ESP32 CPU, 320×240 SPI display, and memory. No onboard speaker is guaranteed; use a suitable external piezo/amplifier on a verified GPIO, or an amplifier connected to the ESP32 DAC. The Stylophone sample uses GPIO26 as a starter tone pin; verify it is free on your clone before connecting hardware.
 
 ## SD card and declarative apps
 
