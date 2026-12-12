@@ -1,95 +1,80 @@
 # CYD-OS
 
-A compact PDA-style environment for the ESP32-024 / CYD-2432S024R: ESP32, 2.4-inch ILI9341 display, XPT2046 resistive touch.
+A compact PDA-style shell for the ESP32-024 / CYD-2432S024R (320x240 ILI9341,
+XPT2046 touch, microSD, CH340 serial).
 
-## Design
+## Storage model
 
-- Installs as a separate application managed by ESP32 Launcher. It does not replace Launcher, the bootloader, or the partition table.
-- Includes a home screen, SD browser, on-device notepad with touch keyboard, four-function calculator, appearance settings, and touch calibration.
-- Provides a reusable native C++ app SDK in `include/CydApp.h` for drawing, touch input, SD files, timing, GPIO tone output, and ESP32 DAC output.
-- Includes native app examples for a touch Stylophone and a software wireframe 3D cube. Apps can use ordinary C++ for games, instruments, audio tools, visualizers, and utilities.
-- Offers three persistent themes: iOS 6-inspired blue/light, Android 1.x-inspired dark/green, and a classic dark theme. Change them from Setup → Next Theme; the selection is saved in ESP32 NVS.
-- Built-in Notepad and Calculator now render their screens only when content changes instead of repainting the entire display continuously while idle.
-- Provides a Windows USB-serial file manager for SD card transfers over the board's CH340 connection.
+**The OS firmware is the platform, not the app collection.** Internal flash
+contains the bootable CYD-OS shell, Settings, and the USB-serial transfer
+service. User applications are stored as binary CYA2 packages on the SD card
+under /APPS. Notes, games, drawing tools, music players, and other utilities
+must be SD packages; they are not linked into the firmware.
 
-## USB limitation
+The home screen contains Apps and Settings. The Apps browser lists packages
+from /APPS and launches them from SD. Hold the top-left corner for about one
+second to return from an app.
 
-The ESP32-D0WD-V3 on this board does not have native USB device/OTG storage. USB-C connects through a CH340 serial bridge. Windows therefore cannot mount the SD card as a normal drive letter on this hardware. CYD-OS instead implements a serial file protocol; tools/cydos_pc.py lets Windows list, upload, download, create folders, and delete SD files over the same cable.
+## CYA2 app format
+
+CYA2 is a compact, versioned bytecode package. Its 28-byte little-endian
+header points to fixed 8-byte instructions and a UTF-8 string pool. Code is
+loaded from SD into bounded RAM, with a 32 KiB code limit, 8 KiB string limit,
+32 integer variables, up to 128 stack words, and a 1,600-instruction budget
+per frame. It is designed for small interactive programs without storing
+machine code or per-app firmware in flash.
+
+The packer and assembly examples are in tools/cya_pack.py and apps/*.asm.
+Build and transfer a sample:
+
+    py tools/cya_pack.py apps/hello.asm hello.cya
+    py tools/cydos_pc.py --port COM4 put hello.cya /APPS/hello.cya
+
+See apps/README.md for the binary layout and instruction reference.
+
+## PC file transfer
+
+The ESP32-D0WD-V3 uses a CH340 USB-serial bridge, not native USB mass storage.
+Windows will not get an SD-card drive letter. The PC helper communicates over
+the same USB cable:
+
+    py -m pip install pyserial
+    py tools/cydos_pc.py --port COM4 info
+    py tools/cydos_pc.py --port COM4 ls /
+    py tools/cydos_pc.py --port COM4 put hello.cya /APPS/hello.cya
+    py tools/cydos_pc.py --port COM4 get /APPS/hello.cya
+    py tools/cydos_pc.py --port COM4 calibrate
+
+Close Arduino Serial Monitor before using the PC tool. Default baud is 115200.
 
 ## Board pin map
 
-This target follows the upstream Launcher CYD-2432S024R board definition:
-- ILI9341 display: SCLK 14, MOSI 13, MISO 12, CS 15, DC 2, backlight 27.
-- XPT2046 resistive touch: CS 33, IRQ 36, shared display SPI bus.
+- ILI9341: SCLK 14, MOSI 13, MISO 12, CS 15, DC 2, backlight 27.
+- XPT2046: CS 33, IRQ 36, shared display SPI.
 - SD: CS 5, SCLK 18, MISO 19, MOSI 23.
 
-The app has a four-point touch calibration wizard. Run calibration in Settings, or send the PC utility command shown below if touch alignment makes the Settings button difficult to use. Pin mappings are taken from Launcher, not guessed from a similar CYD model.
+The map follows the ESP32 Launcher CYD-2432S024R definition. Touch calibration
+is saved in NVS. SD should be FAT32.
 
-## Build
-
-Install PlatformIO Core:
+## Build and install
 
     py -m pip install -U platformio
     pio run -e cyd_2432s024r
 
-The application image is .pio/build/cyd_2432s024r/firmware.bin. This is an app image, not a complete flash image. Do not flash it at address 0x0. Install it through Launcher as a separate app/firmware slot. Check that Launcher has a free app partition large enough before installing; do not erase or repartition the existing Launcher installation.
+Firmware output: .pio/build/cyd_2432s024r/firmware.bin. Keep ESP32 Launcher
+installed. Do not write this app image at address 0x0 or repartition flash
+without checking the Launcher's current slot layout. Install only into a
+Launcher-managed app slot with enough free space.
 
-For USB-only installation, use the official Launcher serial installer from [Launcher/tools/serial_flasher.py](https://raw.githubusercontent.com/bmorcelli/Launcher/main/tools/serial_flasher.py):
+## Current runtime scope
 
-    py -m pip install pyserial esptool
-    py serial_flasher.py -f .pio/build/cyd_2432s024r/firmware.bin -p COM4 -n CYD-OS
+CYA2 currently supports integer arithmetic, branches, touch input, 2D drawing,
+text, timing, tone output, and random numbers. It does not yet implement
+Bluetooth A2DP, MP3 decoding, sprite/tilemap loading, floating-point math, or
+3D transforms. Those are shared-runtime features to add once the compact
+external-app foundation is verified. The original ESP32 has no GPU and no
+PSRAM should be assumed. Arbitrary native binaries cannot be executed directly
+from SD, so the runtime uses bounded bytecode rather than a native loader.
 
-The first install creates a separate Launcher app slot. For a later update of that same CYD-OS slot, use the installer's --overwrite option. Do not use esptool write-flash at address 0x0. The Launcher serial installer transfers only the app image and leaves Launcher itself in place.
-
-## Windows SD manager
-
-Install pyserial:
-
-    py -m pip install pyserial
-
-Close Arduino Serial Monitor or any other program using COM4. With CYD-OS running as the active Launcher app:
-
-    py tools/cydos_pc.py --port COM4 info
-    py tools/cydos_pc.py --port COM4 ls /
-    py tools/cydos_pc.py --port COM4 put .\myfile.txt /myfile.txt
-    py tools/cydos_pc.py --port COM4 get /myfile.txt\n    py tools/cydos_pc.py --port COM4 calibrate\n    py tools/cydos_pc.py --port COM4 put apps/hello.cya /APPS/hello.cya
-
-The default baud rate is 115200.
-
-## App development
-
-There are two distinct app types:
-
-1. **Native C++ apps** use `include/CydApp.h`. They have direct access to the display, raw touch samples, SD files, timers, tone output, DAC output, and unrestricted C++ logic. See `examples/native/` for a Stylophone and a wireframe 3D example. This is the flexible route for games, 3D experiments, music players, synthesizers, and custom tools.
-2. **Declarative .cya apps** are small JSON packages stored in `/APPS` on the SD card. They remain useful for simple screens and utilities, but are not a general-purpose programming language.
-
-Native C++ apps are compiled into separate firmware images and installed as separate Launcher-managed app slots. The OS does **not** dynamically load native code from the SD card. Instead, each native app has its own small runner and is compiled into a separate firmware image that Launcher can manage. The current OS shell does not yet launch those native app classes directly from its Apps tile; select the installed app through Launcher. This avoids executing arbitrary binaries from an SD card.
-
-Buildable native examples are included:
-```sh
-pio run -e native_stylophone
-pio run -e native_wireframe3d
-pio run -e native_music_player
-```
-Their images are written to `.pio/build/native_stylophone/firmware.bin`, `.pio/build/native_wireframe3d/firmware.bin`, and `.pio/build/native_music_player/firmware.bin`. Install each as a separate Launcher app slot with the official serial installer, giving each a distinct app name. Do not flash either at address `0x0`. These targets use a small native runner and compile only the selected app source.
-
-The CYD has no GPU. Wireframe and low-poly software 3D are possible; performance-heavy textured 3D is constrained by the ESP32 CPU, 320×240 SPI display, and memory. No onboard speaker is guaranteed; use a suitable external piezo/amplifier on a verified GPIO, or an amplifier connected to the ESP32 DAC. The Stylophone sample uses GPIO26 as a starter tone pin; verify it is free on your clone before connecting hardware.
-
-## SD card and declarative apps
-
-Use a FAT32-formatted SD card. CYD-OS creates /APPS when it mounts the card. Copy .cya packages into that folder.
-
-Example package (apps/hello.cya):
-
-    {
-      "name": "Hello CYD",
-      "text": "This tiny app is read from the SD card.",
-      "button": "Say hello",
-      "action": "toast"
-    }
-
-Supported starter actions are toast, counter, and open-files. This format is intentionally limited to simple declarative utilities. Use the native C++ SDK for custom rendering, frame loops, game logic, audio synthesis, or media playback.
-
-## Development status
-
-Initial development build; hardware behavior remains unverified. The CI build is being repaired after a framework-library/toolchain linker mismatch. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, serial transfers, and native audio output still need bench verification on the individual clone. Theme selection is implemented and persisted.
+CI and physical board testing are still required; do not assume a successful
+GitHub build proves touch, SD, or Launcher installation on the actual clone.
