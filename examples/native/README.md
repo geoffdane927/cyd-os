@@ -1,47 +1,21 @@
 # Native CYD-OS app examples
 
-These examples target the original ESP32 CYD-2432S024R / ESP32-024 board and
-use the reusable API in `include/CydApp.h`.
+The actual buildable app sources live in `src/native_apps/` and use the reusable API in `include/CydApp.h`. These are compiled as independent Launcher app images, not loaded from the SD card.
 
-**Important distinction:** the current Launcher integration does not load
-arbitrary native executables from the SD card. A native C++ app is compiled
-into its own firmware image and installed as a separate Launcher-managed app
-slot. It does not replace the Launcher boot manager. The built-in `.cya`
-format remains for simple declarative utilities.
+From the repository root:
 
-## SDK capabilities
+```sh
+pio run -e native_stylophone
+pio run -e native_wireframe3d
+pio run -e native_music_player
+```
 
-- TFT drawing primitives, text and RGB565 colors through `Cyd::display()`
-  and the convenience drawing calls.
-- Raw XPT2046 touch samples through `Cyd::touchRead()`.
-- SD file access through `Cyd::open()`.
-- elapsed-time helpers and a non-blocking `CydApp` lifecycle.
-- selectable GPIO tone output and ESP32 DAC sample output.
-- Full C++ is available for custom math, state machines, parsers, audio
-  synthesis, wireframe/low-poly rendering, and application-specific engines.
+- `native_stylophone`: touch-controlled eight-note instrument using a selectable GPIO tone output.
+- `native_wireframe3d`: animated software-rendered rotating 3D cube.
+- `native_music_player`: plays `/music.wav` from SD through GPIO25 DAC. The WAV must be unsigned 8-bit, mono, 8 kHz PCM with a standard 44-byte header. Connect GPIO25 to an audio amplifier; never connect a speaker directly.
 
-The SDK intentionally exposes the display and file APIs rather than forcing
-apps into a single genre-specific scripting language. Build apps with
-`-Os`, avoid heap allocation in frame loops, cache SD assets, and keep
-rendering incremental. The ESP32 has no GPU and this board should be treated
-as having no PSRAM.
+Each image is placed in `.pio/build/<environment>/firmware.bin`. Install each with the Launcher serial installer as a distinct app slot; never flash an app image at address `0x0`.
 
-## Hardware notes
+The SDK offers TFT drawing, calibrated touch coordinates (when the OS calibration is saved in NVS), SD file access, timing, GPIO tone output, DAC output, and a C++ app lifecycle. It is intentionally not restricted to one genre: native code can implement custom 2D games, low-poly or wireframe 3D, instruments, audio players, sequencers, visualizers, and utilities.
 
-- No onboard speaker is guaranteed. Use an external passive piezo/buzzer on a
-  GPIO you have verified is safe on your particular board. Do not drive a
-  speaker directly from a GPIO; use a suitable transistor/amplifier.
-- The ESP32's 8-bit DAC outputs are on GPIO25 and GPIO26. Use an amplifier
-  for audio playback. DAC availability and audio quality depend on the exact
-  ESP32 variant.
-- Touch samples are raw controller coordinates. Apply calibration and
-  orientation transforms in the app before using them as screen coordinates.
-- The display and SD card share SPI resources on the board. Avoid simultaneous
-  transfers and never perform slow SD reads inside a time-critical render pass.
-
-## App structure
-
-Implement a class derived from `CydApp` with `begin()`, `update(dt)`,
-`render()`, and optional `end()`. The OS shell currently does not yet have
-the app dispatcher needed to load these classes dynamically; this is the
-native-app development interface for separately compiled Launcher app images.
+The current CYD-2432S024R has no GPU and should be treated as having no PSRAM. Textured 3D and high-quality audio are limited by the ESP32 CPU, SPI display, and DAC. These are starter examples, not claims of desktop-class performance.
