@@ -5,8 +5,9 @@ A compact PDA-style environment for the ESP32-024 / CYD-2432S024R: ESP32, 2.4-in
 ## Design
 
 - Installs as a separate application managed by ESP32 Launcher. It does not replace Launcher, the bootloader, or the partition table.
-- Keeps user applications on the SD card as small interpreted .cya packages rather than using internal flash for every app.
 - Includes a home screen, SD browser, on-device notepad with touch keyboard, four-function calculator, appearance settings, and touch calibration.
+- Provides a reusable native C++ app SDK in `include/CydApp.h` for drawing, touch input, SD files, timing, GPIO tone output, and ESP32 DAC output.
+- Includes native app examples for a touch Stylophone and a software wireframe 3D cube. Apps can use ordinary C++ for games, instruments, audio tools, visualizers, and utilities.
 - Offers three persistent themes: iOS 6-inspired blue/light, Android 1.x-inspired dark/green, and a classic dark theme. Change them from Setup → Next Theme; the selection is saved in ESP32 NVS.
 - Built-in Notepad and Calculator now render their screens only when content changes instead of repainting the entire display continuously while idle.
 - Provides a Windows USB-serial file manager for SD card transfers over the board's CH340 connection.
@@ -55,7 +56,18 @@ Close Arduino Serial Monitor or any other program using COM4. With CYD-OS runnin
 
 The default baud rate is 115200.
 
-## SD card and apps
+## App development
+
+There are two distinct app types:
+
+1. **Native C++ apps** use `include/CydApp.h`. They have direct access to the display, raw touch samples, SD files, timers, tone output, DAC output, and unrestricted C++ logic. See `examples/native/` for a Stylophone and a wireframe 3D example. This is the flexible route for games, 3D experiments, music players, synthesizers, and custom tools.
+2. **Declarative .cya apps** are small JSON packages stored in `/APPS` on the SD card. They remain useful for simple screens and utilities, but are not a general-purpose programming language.
+
+Native C++ apps are compiled into separate firmware images and installed as separate Launcher-managed app slots. The current OS does **not** dynamically load native code from the SD card; it also does not yet include the native app dispatcher that launches SDK classes from the OS shell. Do not treat the examples as ready-to-install binaries. They are source templates for separately compiled native apps. This avoids pretending an ESP32 can safely execute arbitrary desktop-style binaries from an SD card.
+
+The CYD has no GPU. Wireframe and low-poly software 3D are possible; performance-heavy textured 3D is constrained by the ESP32 CPU, 320×240 SPI display, and memory. No onboard speaker is guaranteed; use a suitable external piezo/amplifier on a verified GPIO, or an amplifier connected to the ESP32 DAC.
+
+## SD card and declarative apps
 
 Use a FAT32-formatted SD card. CYD-OS creates /APPS when it mounts the card. Copy .cya packages into that folder.
 
@@ -68,8 +80,8 @@ Example package (apps/hello.cya):
       "action": "toast"
     }
 
-Supported starter actions are toast, counter, and open-files. This is currently a deliberately small declarative app runtime, not native machine-code execution and not yet a game engine. It can host simple touch-driven utilities, but it cannot yet run arbitrary game code, sprites, tile maps, or frame loops from the SD card. Native ESP32 binaries still need to be installed as separate firmware apps through Launcher.
+Supported starter actions are toast, counter, and open-files. This format is intentionally limited to simple declarative utilities. Use the native C++ SDK for custom rendering, frame loops, game logic, audio synthesis, or media playback.
 
 ## Development status
 
-Initial development build; not yet confirmed compiled or tested on the physical board. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, and serial transfers still need build/bench verification on the individual clone. Theme selection is implemented and persisted. The app runtime remains intentionally small and declarative; a proper SD-hosted 2D game runtime is a separate next milestone.
+Initial development build; hardware behavior remains unverified. The CI build is being repaired after a framework-library/toolchain linker mismatch. The board pin map comes from the upstream Launcher S024R definition, but display orientation, touch calibration, SD initialization, serial transfers, and native audio output still need bench verification on the individual clone. Theme selection is implemented and persisted.
