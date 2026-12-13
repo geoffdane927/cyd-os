@@ -483,7 +483,7 @@ static void runApp(const String&path){
       if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
       else {tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(handwritingWord,a,b,2);}break;
     case CYA_NOTEPAD:
-      if(!cyaPush(handwritingNotepadAction(in.imm)?1:0,sp,h.stackWords))running=false;break;
+      if(!cyaPop(a,sp)||!cyaPush(handwritingNotepadAction(a)?1:0,sp,h.stackWords))running=false;break;
     case CYA_BMPOPEN:{
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);
       bool ok=p&&paintBmpOpen(p);if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
