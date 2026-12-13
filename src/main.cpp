@@ -78,7 +78,8 @@ static int32_t cyaStack[128],cyaVars[32];
 static File cyaAppFile;
 static bool cyaAppFileOpen=false;
 static uint32_t cyaBytesWritten=0;
-static uint16_t paintCanvas[320*176];
+static uint16_t* paintCanvas=nullptr;
+static bool paintCanvasEnsure(){if(paintCanvas)return true;paintCanvas=(uint16_t*)malloc(320u*176u*sizeof(uint16_t));return paintCanvas!=nullptr;}
 static constexpr uint32_t CYA_WRITE_BUDGET=512u*1024u;
 static bool cyaPop(int32_t&v,int&sp){if(sp<=0)return false;v=cyaStack[--sp];return true;}
 static bool cyaPush(int32_t v,int&sp,int cap){if(sp>=cap)return false;cyaStack[sp++]=v;return true;}
@@ -193,8 +194,9 @@ static void handwritingRender(){
  for(int gy=0;gy<16;gy++){int gx=0;while(gx<16){unsigned bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7)))){gx++;continue;}int start=gx;while(gx<16){bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7))))break;gx++;}tft.fillRect(12+start*13,58+gy*10,(gx-start)*13-2,9,TFT_WHITE);}}
 }
 
-static void paintCanvasClear(uint16_t color){for(size_t i=0;i<320u*176u;i++)paintCanvas[i]=color;}
+static void paintCanvasClear(uint16_t color){if(!paintCanvasEnsure())return;for(size_t i=0;i<320u*176u;i++)paintCanvas[i]=color;}
 static void paintCanvasLine(int x0,int y0,int x1,int y1,uint16_t color){
+ if(!paintCanvasEnsure())return;
  y0-=64;y1-=64;
  int dx=abs(x1-x0),sx=x0<x1?1:-1,dy=-abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
  for(;;){if(x0>=0&&x0<320&&y0>=0&&y0<176)paintCanvas[(size_t)y0*320u+(size_t)x0]=color;
@@ -206,7 +208,7 @@ static uint32_t paintLE32(const uint8_t*p){return (uint32_t)p[0]|((uint32_t)p[1]
 static void paintPut16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
 static void paintPut32(uint8_t*p,uint32_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);p[2]=(uint8_t)(v>>16);p[3]=(uint8_t)(v>>24);}
 static bool paintBmpSave(const char*path){
- if(!path||!safePath(String(path))||!sdReady)return false;String p(path);if(SD.exists(p)&&!SD.remove(p))return false;
+ if(!path||!safePath(String(path))||!sdReady||!paintCanvasEnsure())return false;String p(path);if(SD.exists(p)&&!SD.remove(p))return false;
  File f=SD.open(p,FILE_WRITE);if(!f)return false;
  uint8_t h[54]={0};h[0]='B';h[1]='M';paintPut32(h+2,54u+320u*176u*3u);paintPut32(h+10,54);paintPut32(h+14,40);paintPut32(h+18,320);paintPut32(h+22,176);paintPut16(h+26,1);paintPut16(h+28,24);paintPut32(h+34,320u*176u*3u);paintPut32(h+38,2835);paintPut32(h+42,2835);
  bool ok=f.write(h,sizeof(h))==sizeof(h);uint8_t row[960];
@@ -214,7 +216,7 @@ static bool paintBmpSave(const char*path){
  f.flush();f.close();if(!ok)SD.remove(p);return ok;
 }
 static bool paintBmpOpen(const char*path){
- if(!path||!safePath(String(path))||!sdReady)return false;File f=SD.open(String(path),FILE_READ);if(!f||f.isDirectory()){if(f)f.close();return false;}
+ if(!path||!safePath(String(path))||!sdReady||!paintCanvasEnsure())return false;File f=SD.open(String(path),FILE_READ);if(!f||f.isDirectory()){if(f)f.close();return false;}
  uint8_t h[54];bool ok=f.read(h,sizeof(h))==sizeof(h)&&h[0]=='B'&&h[1]=='M';
  uint32_t offset=ok?paintLE32(h+10):0,dib=ok?paintLE32(h+14):0;
  int32_t width=ok?(int32_t)paintLE32(h+18):0,height=ok?(int32_t)paintLE32(h+22):0;
@@ -231,7 +233,7 @@ static const char* cyaPathAt(const char* strings,uint32_t size,int32_t offset){
  if(offset<0||(uint32_t)offset>=size)return nullptr;const char*p=strings+offset;size_t remain=size-(uint32_t)offset;if(!memchr(p,0,remain))return nullptr;String path(p);if(!safePath(path)||path=="/")return nullptr;return p;
 }
 static void runApp(const String&path){
- if(!safePath(path)||!path.endsWith(".cya")||!sdReady){toast("Invalid SD app");return;}
+ if(!sdReady){toast("SD unavailable");return;}\n if(!safePath(path)||!path.endsWith(".cya")){toast("Invalid app path");return;}
  File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}
  CyaHeader h;
  if(f.read((uint8_t*)&h,sizeof(h))!=sizeof(h)||memcmp(h.magic,"CYA2",4)||h.version!=2||h.headerSize!=sizeof(h)||
@@ -342,11 +344,11 @@ static void runApp(const String&path){
       if(ok)cyaAppFile.flush();
       if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
     }
-    case CYA_CANVASCLEAR:paintCanvasClear((uint16_t)in.imm);break;
+    case CYA_CANVASCLEAR:if(!paintCanvasEnsure())running=false;else paintCanvasClear((uint16_t)in.imm);break;
     case CYA_CANVASLINE:
       if(!cyaPop(e,sp)||!cyaPop(d,sp)||!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
       else paintCanvasLine(a,b,c,d,(uint16_t)e);break;
-    case CYA_CANVASDRAW:tft.pushImage(0,64,320,176,paintCanvas);break;
+    case CYA_CANVASDRAW:if(!paintCanvasEnsure())running=false;else tft.pushImage(0,64,320,176,paintCanvas);break;
     case CYA_BMPSAVE:{
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);
       if(!cyaPush(p&&paintBmpSave(p)?1:0,sp,h.stackWords))running=false;break;
@@ -363,7 +365,7 @@ static void runApp(const String&path){
   }
   uint32_t elapsed=millis()-frameStart;if(elapsed<16)delay(16-elapsed);
  }
- if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
+ if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}if(paintCanvas){free(paintCanvas);paintCanvas=nullptr;}noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
 static void settings(){
  tft.fillScreen(theme.bg);header("Settings");
