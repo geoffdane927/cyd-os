@@ -50,6 +50,22 @@ def read_idx_labels(path: str) -> np.ndarray:
         raise ValueError("Labels are not EMNIST Letters 1..26. Use the letters split.")
     return labels.astype(np.int64) - 1
 
+def normalize16(bitmap: np.ndarray) -> np.ndarray:
+    """Mirror the firmware's second-pass handwritingNormalize() operation."""
+    ys, xs = np.nonzero(bitmap)
+    result = np.zeros((16, 16), dtype=np.float32)
+    if xs.size == 0:
+        return result
+    x0, x1 = int(xs.min()), int(xs.max())
+    y0, y1 = int(ys.min()), int(ys.max())
+    bw, bh = x1 - x0 + 1, y1 - y0 + 1
+    tw = max(1, (bw * 14) // max(bw, bh))
+    th = max(1, (bh * 14) // max(bw, bh))
+    ox, oy = (16 - tw) // 2, (16 - th) // 2
+    ink_y, ink_x = np.nonzero(bitmap[y0:y1 + 1, x0:x1 + 1])
+    result[oy + (ink_y * th) // bh, ox + (ink_x * tw) // bw] = 1.0
+    return result
+
 def to_cyd_16x16(images: np.ndarray, threshold: int = 48) -> np.ndarray:
     """Match firmware's 16x16 binary, aspect-preserving, centered glyph format."""
     out = np.zeros((len(images), 256), dtype=np.float32)
@@ -69,6 +85,8 @@ def to_cyd_16x16(images: np.ndarray, threshold: int = 48) -> np.ndarray:
         dst_y = oy + (ink_y * th) // bh
         canvas = np.zeros((16, 16), dtype=np.float32)
         canvas[dst_y, dst_x] = 1.0
+        # The firmware normalizes the cropped word glyph again before inference.
+        canvas = normalize16(canvas)
         out[i] = canvas.reshape(256)
     return out
 
