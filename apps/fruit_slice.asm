@@ -1260,152 +1260,152 @@ random 6
 dup
 push 0
 eq
-jz 27_check_1
+jz fruit_a_check_1
 drop
 push 63488
 store 27
-jmp 27_color_done
-27_check_1:
+jmp fruit_a_color_done
+fruit_a_check_1:
 dup
 push 1
 eq
-jz 27_check_2
+jz fruit_a_check_2
 drop
 push 64768
 store 27
-jmp 27_color_done
-27_check_2:
+jmp fruit_a_color_done
+fruit_a_check_2:
 dup
 push 2
 eq
-jz 27_check_3
+jz fruit_a_check_3
 drop
 push 65504
 store 27
-jmp 27_color_done
-27_check_3:
+jmp fruit_a_color_done
+fruit_a_check_3:
 dup
 push 3
 eq
-jz 27_check_4
+jz fruit_a_check_4
 drop
 push 2016
 store 27
-jmp 27_color_done
-27_check_4:
+jmp fruit_a_color_done
+fruit_a_check_4:
 dup
 push 4
 eq
-jz 27_check_5
+jz fruit_a_check_5
 drop
 push 2047
 store 27
-jmp 27_color_done
-27_check_5:
+jmp fruit_a_color_done
+fruit_a_check_5:
 drop
 push 63519
 store 27
-27_color_done:
+fruit_a_color_done:
 random 6
 dup
 push 0
 eq
-jz 28_check_1
+jz fruit_b_check_1
 drop
 push 63488
 store 28
-jmp 28_color_done
-28_check_1:
+jmp fruit_b_color_done
+fruit_b_check_1:
 dup
 push 1
 eq
-jz 28_check_2
+jz fruit_b_check_2
 drop
 push 64768
 store 28
-jmp 28_color_done
-28_check_2:
+jmp fruit_b_color_done
+fruit_b_check_2:
 dup
 push 2
 eq
-jz 28_check_3
+jz fruit_b_check_3
 drop
 push 65504
 store 28
-jmp 28_color_done
-28_check_3:
+jmp fruit_b_color_done
+fruit_b_check_3:
 dup
 push 3
 eq
-jz 28_check_4
+jz fruit_b_check_4
 drop
 push 2016
 store 28
-jmp 28_color_done
-28_check_4:
+jmp fruit_b_color_done
+fruit_b_check_4:
 dup
 push 4
 eq
-jz 28_check_5
+jz fruit_b_check_5
 drop
 push 2047
 store 28
-jmp 28_color_done
-28_check_5:
+jmp fruit_b_color_done
+fruit_b_check_5:
 drop
 push 63519
 store 28
-28_color_done:
+fruit_b_color_done:
 random 6
 dup
 push 0
 eq
-jz 29_check_1
+jz fruit_c_check_1
 drop
 push 63488
 store 29
-jmp 29_color_done
-29_check_1:
+jmp fruit_c_color_done
+fruit_c_check_1:
 dup
 push 1
 eq
-jz 29_check_2
+jz fruit_c_check_2
 drop
 push 64768
 store 29
-jmp 29_color_done
-29_check_2:
+jmp fruit_c_color_done
+fruit_c_check_2:
 dup
 push 2
 eq
-jz 29_check_3
+jz fruit_c_check_3
 drop
 push 65504
 store 29
-jmp 29_color_done
-29_check_3:
+jmp fruit_c_color_done
+fruit_c_check_3:
 dup
 push 3
 eq
-jz 29_check_4
+jz fruit_c_check_4
 drop
 push 2016
 store 29
-jmp 29_color_done
-29_check_4:
+jmp fruit_c_color_done
+fruit_c_check_4:
 dup
 push 4
 eq
-jz 29_check_5
+jz fruit_c_check_5
 drop
 push 2047
 store 29
-jmp 29_color_done
-29_check_5:
+jmp fruit_c_color_done
+fruit_c_check_5:
 drop
 push 63519
 store 29
-29_color_done:
+fruit_c_color_done:
 random 3
 jz single
 push 1
