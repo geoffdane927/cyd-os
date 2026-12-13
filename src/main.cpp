@@ -323,17 +323,19 @@ static void runApp(const String&path){
  if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}if(paintCanvas){free(paintCanvas);paintCanvas=nullptr;}noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
 static void wifiDraw(){
- tft.fillScreen(theme.bg);header("Wi-Fi");tft.setTextColor(theme.text,theme.bg);tft.drawString(WiFi.status()==WL_CONNECTED?"Connected: "+WiFi.SSID():"Choose a network",8,36,2);
+ tft.fillScreen(theme.bg);header("Wi-Fi  [tap title for HOME]");tft.setTextColor(theme.text,theme.bg);tft.drawString(WiFi.status()==WL_CONNECTED?"Connected: "+WiFi.SSID():"Choose a network",8,36,2);
  if(WiFi.status()==WL_CONNECTED){tft.setTextColor(theme.success,theme.bg);tft.drawString(WiFi.localIP().toString(),8,54,1);}
  for(int i=0;i<4&&wifiScroll+i<wifiCount;i++){int n=wifiScroll+i,y=76+i*33;tft.fillRoundRect(6,y,308,29,4,theme.panel);tft.setTextColor(theme.text,theme.panel);String name=wifiSsid[n];if(name.length()>22)name=name.substring(0,21)+"…";tft.drawString(name,12,y+8,2);tft.setTextColor(theme.muted,theme.panel);tft.drawRightString(String(wifiRssi[n])+" dBm",304,y+9,1);}
- tft.fillRect(0,213,320,27,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawCentreString(wifiScroll>0?"< PREV":"SCAN",76,220,1);tft.drawCentreString(wifiCount?String(min(wifiCount,wifiScroll+4))+" / "+String(wifiCount):"No networks",160,220,1);tft.drawCentreString(wifiScroll+4<wifiCount?"NEXT >":"BACK",244,220,1);
+ tft.fillRect(0,213,320,27,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawCentreString(wifiScroll>0?"< PREV":"SCAN",55,220,1);tft.setTextColor(theme.warning,theme.bar);tft.drawCentreString("HOME",160,220,1);tft.setTextColor(theme.text,theme.bar);tft.drawCentreString(wifiScroll+4<wifiCount?"NEXT >":"BACK",265,220,1);
 }
 static void wifiSettings(){
  WiFi.mode(WIFI_STA);WiFi.setSleep(true);wifiScroll=0;
  auto scan=[&](){tft.fillScreen(theme.bg);header("Wi-Fi scan");tft.setTextColor(theme.text,theme.bg);tft.drawCentreString("Scanning nearby networks...",160,110,2);WiFi.scanDelete();int found=WiFi.scanNetworks(false,true);wifiCount=0;if(found>0){for(int i=0;i<found&&wifiCount<12;i++){String name=WiFi.SSID(i);if(!name.length())continue;wifiSsid[wifiCount]=name;wifiAuth[wifiCount]=(int)WiFi.encryptionType(i);wifiRssi[wifiCount]=WiFi.RSSI(i);wifiCount++;}}WiFi.scanDelete();wifiDraw();};
  scan();uint32_t started=millis();
- while(millis()-started<60000){int x,y;if(!getTouch(x,y)){delay(10);continue;}started=millis();
-  if(y>=213){if(x<150){if(wifiScroll>0){wifiScroll=max(0,wifiScroll-4);wifiDraw();}else scan();}else if(x>=230){if(wifiScroll+4<wifiCount){wifiScroll+=4;wifiDraw();}else return;}else return;continue;}
+ while(true){int x,y;if(!getTouch(x,y)){delay(10);continue;}started=millis();
+  // A tap on the title or the always-visible HOME footer exits immediately.
+  if((y<30&&x<115)||(y>=213&&x>=105&&x<215))return;
+  if(y>=213){if(x<105){if(wifiScroll>0){wifiScroll=max(0,wifiScroll-4);wifiDraw();}else scan();}else if(x>=215){if(wifiScroll+4<wifiCount){wifiScroll+=4;wifiDraw();}else return;}continue;}
   if(y>=76&&y<208){int row=(y-76)/33,idx=wifiScroll+row;if(idx<0||idx>=wifiCount)continue;
    String ssid=wifiSsid[idx],password="";
    if(wifiAuth[idx]!=WIFI_AUTH_OPEN){if(sdReady&&SD.exists("/DATA/WIFI.PSK"))SD.remove("/DATA/WIFI.PSK");if(!osKeyboard("/DATA/WIFI.PSK")){wifiDraw();continue;}File pf=SD.open("/DATA/WIFI.PSK",FILE_READ);if(pf){while(pf.available()&&password.length()<120)password+=(char)pf.read();pf.close();}}
