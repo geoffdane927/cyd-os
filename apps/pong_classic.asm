@@ -124,33 +124,88 @@ player_set:
 load 1
 store 4
 cpu_move:
-; CPU moves at 2 px/frame, slower than the steepest ball trajectory.
-load 8
+; Predict where the ball will reach the CPU side, including wall bounces.
+; When the ball is moving away, recover toward the center.
+load 11
+push 0
+gt
+jz cpu_recenter
+push 286
+load 5
+sub
+load 11
+div
+store 13
 load 6
+load 12
+load 13
+mul
+add
+push 50
+sub
+push 360
+mod
+store 14
+; Normalize negative modulo into 0..359.
+load 14
+push 0
 lt
-jz cpu_up
+jz cpu_fold
+load 14
+push 360
+add
+store 14
+cpu_fold:
+; Reflect the predicted point across top/bottom walls.
+load 14
+push 180
+gt
+jz cpu_target
+push 360
+load 14
+sub
+store 14
+cpu_target:
+load 14
+push 50
+add
+store 16
+jmp cpu_track
+cpu_recenter:
+push 120
+store 16
+cpu_track:
+; 3 px/frame with a 5 px dead zone: smart but not perfect.
+load 16
 load 8
-push 2
+push 5
+add
+gt
+jz cpu_track_up
+load 8
+push 3
 add
 store 8
-jmp cpu_low
-cpu_up:
+jmp cpu_clamp_low
+cpu_track_up:
+load 16
 load 8
-load 6
-gt
-jz cpu_low
+push 5
+sub
+lt
+jz cpu_clamp_low
 load 8
-push 2
+push 3
 sub
 store 8
-cpu_low:
+cpu_clamp_low:
 load 8
 push 70
 lt
-jz cpu_hi
+jz cpu_clamp_high
 push 70
 store 8
-cpu_hi:
+cpu_clamp_high:
 load 8
 push 210
 gt
