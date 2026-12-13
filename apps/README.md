@@ -84,5 +84,8 @@ The shared CYA2 handwriting operations are:
 - `inkmatch`: push the ASCII label of the nearest stored sample, or -1 if the dictionary is empty/unavailable.
 - `inkrender`: draw the current bitmap in the standard canvas area.
 - `glyphtext`: pop character code, y, then x and draw that character at x,y.
+- `inkcount`: pop an ASCII label and push the number of saved samples for it.
+
+New samples and input strokes are normalized to a centered 16x16 glyph before matching. Recognition checks small one-pixel shifts to tolerate slight alignment differences. The notepad builds words by recognizing one separately written letter at a time; it is not continuous cursive word segmentation.
 
 Recognition currently uses nearest-neighbor Hamming distance between fixed 16x16 bitmaps. It is a teachable, lightweight recognizer rather than a pretrained neural network; writing should stay inside the on-screen canvas. Other SD apps can reuse the shared operations and dictionary without embedding their own training data.
