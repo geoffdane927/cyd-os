@@ -175,27 +175,27 @@ cpu_recenter:
 push 120
 store 16
 cpu_track:
-; 3 px/frame with a 5 px dead zone: smart but not perfect.
+; 1 px/frame with a 12 px dead zone: deliberately beatable.
 load 16
 load 8
-push 5
+push 12
 add
 gt
 jz cpu_track_up
 load 8
-push 3
+push 1
 add
 store 8
 jmp cpu_clamp_low
 cpu_track_up:
 load 16
 load 8
-push 5
+push 12
 sub
 lt
 jz cpu_clamp_low
 load 8
-push 3
+push 1
 sub
 store 8
 cpu_clamp_low:
@@ -340,36 +340,56 @@ lt
 jz left_center_up
 push -1
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_center_up:
 push 1
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_v1:
 push -5
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_v2:
 push -4
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_v3:
 push -2
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_v4:
 push 5
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_v5:
 push 4
 store 12
-jmp right_hit_test
+jmp left_randomize
 left_v6:
 push 2
 store 12
-jmp right_hit_test
+jmp left_randomize
 
+left_randomize:
+; Add a small random vertical nudge to keep rallies less predictable.
+random 3
+jz left_nudge_down
+push 1
+eq
+jz left_nudge_up
+jmp right_hit_test
+left_nudge_down:
+load 12
+push 1
+sub
+store 12
+jmp right_hit_test
+left_nudge_up:
+load 12
+push 1
+add
+store 12
+jmp right_hit_test
 ; Right paddle collision: only while travelling right.
 right_hit_test:
 load 11
@@ -466,33 +486,53 @@ lt
 jz right_center_up
 push -1
 store 12
-jmp score_test
+jmp right_randomize
 right_center_up:
 push 1
 store 12
-jmp score_test
+jmp right_randomize
 right_v1:
 push -5
 store 12
-jmp score_test
+jmp right_randomize
 right_v2:
 push -4
 store 12
-jmp score_test
+jmp right_randomize
 right_v3:
 push -2
 store 12
-jmp score_test
+jmp right_randomize
 right_v4:
 push 5
 store 12
-jmp score_test
+jmp right_randomize
 right_v5:
 push 4
 store 12
-jmp score_test
+jmp right_randomize
 right_v6:
 push 2
+store 12
+jmp right_randomize
+right_randomize:
+; Independent random vertical nudge on the CPU's paddle hits too.
+random 3
+jz right_nudge_down
+push 1
+eq
+jz right_nudge_up
+jmp score_test
+right_nudge_down:
+load 12
+push 1
+sub
+store 12
+jmp score_test
+right_nudge_up:
+load 12
+push 1
+add
 store 12
 jmp score_test
 
