@@ -24,7 +24,7 @@ def assemble(src):
  code=bytearray()
  for op,a in rows:
   x=y=imm=0
-  if op in ("push","clear","wait","random","notepad"):
+  if op in ("push","clear","wait","random"):
    if len(a)!=1: raise ValueError(op+" needs one argument")
    imm=num(a[0])
   elif op in ("load","store"):
