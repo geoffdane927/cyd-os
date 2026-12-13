@@ -325,7 +325,7 @@ inkmatch
 store 7
 load 7
 push 32
-lt
+gt
 jz note_clear_stroke
 load 8
 push 10
