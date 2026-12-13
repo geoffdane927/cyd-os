@@ -151,14 +151,14 @@ static bool handwritingSave(uint8_t label){
 }
 static int32_t handwritingMatch(){
  if(!handwritingPrepare())return -1;
- uint8_t query[32];memcpy(query,handwritingBits,32);handwritingNormalize(query);
+ uint8_t query[32],variants[9][32];memcpy(query,handwritingBits,32);handwritingNormalize(query);handwritingVariants(query,variants);
  File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return -1;
  if(!f.seek(8)){f.close();return -1;}
  int best=257,result=-1;uint8_t label,record[32];
  while(f.available()>=33){
   if(f.read(&label,1)!=1||f.read(record,32)!=32)break;
   handwritingNormalize(record);
-  int distance=handwritingDistance(query,record);
+  int distance=handwritingDistance(variants,record);
   if(distance<best){best=distance;result=label;}
  }
  f.close();return best<=96?result:-1;
@@ -173,13 +173,13 @@ static void handwritingNormalize(uint8_t bits[32]){
  int ox=(16-tw)/2,oy=(16-th)/2;
  for(int y=minY;y<=maxY;y++)for(int x=minX;x<=maxX;x++){unsigned k=(unsigned)y*16u+(unsigned)x;if(src[k>>3]&(1u<<(k&7))){int dx=ox+((x-minX)*tw)/bw,dy=oy+((y-minY)*th)/bh;unsigned q=(unsigned)dy*16u+(unsigned)dx;bits[q>>3]|=(uint8_t)(1u<<(q&7));}}
 }
-static int handwritingDistance(const uint8_t*a,const uint8_t*b){
- int best=257;
- for(int sy=-1;sy<=1;sy++)for(int sx=-1;sx<=1;sx++){int d=0;
-  for(int y=0;y<16;y++)for(int x=0;x<16;x++){int bx=x-sx,by=y-sy;bool av=(a[(y*16+x)>>3]>>((y*16+x)&7))&1;bool bv=false;if(bx>=0&&bx<16&&by>=0&&by<16)bv=(b[(by*16+bx)>>3]>>((by*16+bx)&7))&1;if(av!=bv&&++d>=best)goto next_shift;}
-  if(d<best)best=d;next_shift:;
+static void handwritingVariants(const uint8_t*src,uint8_t out[9][32]){
+ int n=0;for(int sy=-1;sy<=1;sy++)for(int sx=-1;sx<=1;sx++,n++){memset(out[n],0,32);
+  for(int y=0;y<16;y++)for(int x=0;x<16;x++){unsigned k=(unsigned)y*16u+(unsigned)x;if(!(src[k>>3]&(1u<<(k&7))))continue;int dx=x+sx,dy=y+sy;if(dx>=0&&dx<16&&dy>=0&&dy<16){unsigned q=(unsigned)dy*16u+(unsigned)dx;out[n][q>>3]|=(uint8_t)(1u<<(q&7));}}
  }
- return best;
+}
+static int handwritingDistance(const uint8_t variants[9][32],const uint8_t*b){
+ int best=257;for(int s=0;s<9;s++){int d=0;for(int i=0;i<32;i++){d+=__builtin_popcount((unsigned)(variants[s][i]^b[i]));if(d>=best)break;}if(d<best)best=d;}return best;
 }
 static void handwritingRender(){
  for(int gy=0;gy<16;gy++){int gx=0;while(gx<16){unsigned bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7)))){gx++;continue;}int start=gx;while(gx<16){bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7))))break;gx++;}tft.fillRect(12+start*13,58+gy*10,(gx-start)*13-2,9,TFT_WHITE);}}
