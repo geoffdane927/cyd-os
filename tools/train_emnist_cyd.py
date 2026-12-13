@@ -16,7 +16,7 @@ import numpy as np
 MAGIC_IMAGES = 2051
 MAGIC_LABELS = 2049
 SIDE = 16
-HIDDEN = 32
+HIDDEN = 64
 CLASSES = 26
 
 def read_idx_images(path: str) -> np.ndarray:
