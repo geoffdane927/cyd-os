@@ -157,6 +157,7 @@ static int32_t handwritingMatch(){
  int best=257,result=-1;uint8_t label,record[32];
  while(f.available()>=33){
   if(f.read(&label,1)!=1||f.read(record,32)!=32)break;
+  handwritingNormalize(record);
   int distance=handwritingDistance(query,record);
   if(distance<best){best=distance;result=label;}
  }
