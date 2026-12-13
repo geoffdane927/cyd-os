@@ -24,6 +24,7 @@ jobs:
           python tools/cya_pack.py apps/file_demo.asm dist/APPS/file_demo.cya
           python tools/cya_pack.py apps/touch_paint.asm dist/APPS/touch_paint.cya
           python tools/cya_pack.py apps/handwriting_lab.asm dist/APPS/handwriting_lab.cya
+          python tools/cya_pack.py apps/line_paint.asm dist/APPS/line_paint.cya
       - run: pio run -e cyd_2432s024r
       - name: Assemble distributable bundle
         run: cp .pio/build/cyd_2432s024r/firmware.bin dist/firmware.bin
