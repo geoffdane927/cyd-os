@@ -111,7 +111,7 @@ For an existing checkout, initialize/update the pinned libraries with:
 
 Then build:
 
-    py -m pip install -U platformio
+    py -m pip install "platformio==6.1.19"
     pio run -e cyd_2432s024r
 
 Firmware output: .pio/build/cyd_2432s024r/firmware.bin.
