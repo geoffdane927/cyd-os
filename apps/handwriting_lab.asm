@@ -8,7 +8,7 @@ push 0
 store 5
 inkclear
 wordclear
-jmp train_draw
+jmp note_draw
 
 train_draw:
 clear black
@@ -41,6 +41,16 @@ push 33808
 fillrect
 text 246 146 "CLEAR"
 text 232 190 "TWO SAMPLES"
+train_release:
+touch
+store 3
+store 2
+store 1
+store 0
+load 2
+jz train_loop
+wait 16
+jmp train_release
 train_loop:
 touch
 store 3
@@ -176,6 +186,16 @@ jz note_loop
 push 62
 push 34
 wordtext
+note_release:
+touch
+store 3
+store 2
+store 1
+store 0
+load 2
+jz note_loop
+wait 16
+jmp note_release
 note_loop:
 touch
 store 3
