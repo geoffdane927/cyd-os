@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -25,6 +27,7 @@ jobs:
           python tools/cya_pack.py apps/touch_paint.asm dist/APPS/touch_paint.cya
           python tools/cya_pack.py apps/notepad.asm dist/APPS/notepad.cya
           python tools/cya_pack.py apps/line_paint.asm dist/APPS/line_paint.cya
+          python tools/cya_pack.py apps/gamepad_test.asm dist/APPS/gamepad_test.cya
       - run: pio run -e cyd_2432s024r
       - name: Assemble distributable bundle
         run: cp .pio/build/cyd_2432s024r/firmware.bin dist/firmware.bin
