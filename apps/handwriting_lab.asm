@@ -585,7 +585,7 @@ inkrender
 wait 16
 jmp note_loop
 ; ---------------- EMBEDDED WORD SEARCH ----------------
-; Embedded common-word dictionary search. Words sorted alphabetically; strict score improvement preserves alphabetical tie-break.
+; Embedded common-word dictionary search. Sorted alphabetically; strict score improvement preserves alphabetical tie-break.
 word_search_start:
 push 32767
 store 9
@@ -1483,7 +1483,7 @@ add
 store 5
 push 1
 load 18
-push 99
+push 101
 eq
 sub
 load 8
@@ -1495,7 +1495,7 @@ add
 store 5
 push 1
 load 19
-push 97
+push 110
 eq
 sub
 load 8
@@ -1505,44 +1505,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 20
-push 117
-eq
-sub
 load 8
 push 4
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 21
-push 115
-eq
-sub
-load 8
-push 5
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 22
-push 101
-eq
-sub
-load 8
-push 6
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 7
 sub
 store 6
 load 6
@@ -1564,222 +1528,18 @@ lt
 jz wd11_next
 load 5
 store 9
-push 7
+push 4
 store 8
 push 98
 store 16
 push 101
 store 17
-push 99
-store 18
-push 97
-store 19
-push 117
-store 20
-push 115
-store 21
 push 101
-store 22
+store 18
+push 110
+store 19
 wd11_next:
 wd12:
-push 0
-store 5
-push 1
-load 16
-push 98
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 101
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 101
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 110
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
-sub
-store 6
-load 6
-push 0
-lt
-jz wd12_delta_positive
-push 0
-load 6
-sub
-store 6
-wd12_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd12_next
-load 5
-store 9
-push 4
-store 8
-push 98
-store 16
-push 101
-store 17
-push 101
-store 18
-push 110
-store 19
-wd12_next:
-wd13:
-push 0
-store 5
-push 1
-load 16
-push 98
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 101
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 102
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 111
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 20
-push 114
-eq
-sub
-load 8
-push 4
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 21
-push 101
-eq
-sub
-load 8
-push 5
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 6
-sub
-store 6
-load 6
-push 0
-lt
-jz wd13_delta_positive
-push 0
-load 6
-sub
-store 6
-wd13_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd13_next
-load 5
-store 9
-push 6
-store 8
-push 98
-store 16
-push 101
-store 17
-push 102
-store 18
-push 111
-store 19
-push 114
-store 20
-push 101
-store 21
-wd13_next:
-wd14:
 push 0
 store 5
 push 1
@@ -1809,6 +1569,162 @@ store 5
 push 1
 load 18
 push 103
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd12_delta_positive
+push 0
+load 6
+sub
+store 6
+wd12_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd12_next
+load 5
+store 9
+push 3
+store 8
+push 98
+store 16
+push 105
+store 17
+push 103
+store 18
+wd12_next:
+wd13:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 107
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd13_delta_positive
+push 0
+load 6
+sub
+store 6
+wd13_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd13_next
+load 5
+store 9
+push 4
+store 8
+push 98
+store 16
+push 111
+store 17
+push 111
+store 18
+push 107
+store 19
+wd13_next:
+wd14:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 117
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 116
 eq
 sub
 load 8
@@ -1845,9 +1761,9 @@ push 3
 store 8
 push 98
 store 16
-push 105
+push 117
 store 17
-push 103
+push 116
 store 18
 wd14_next:
 wd15:
@@ -1867,7 +1783,7 @@ add
 store 5
 push 1
 load 17
-push 111
+push 121
 eq
 sub
 load 8
@@ -1877,32 +1793,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 111
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 107
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
 sub
 store 6
 load 6
@@ -1924,146 +1816,14 @@ lt
 jz wd15_next
 load 5
 store 9
-push 4
+push 2
 store 8
 push 98
 store 16
-push 111
+push 121
 store 17
-push 111
-store 18
-push 107
-store 19
 wd15_next:
 wd16:
-push 0
-store 5
-push 1
-load 16
-push 98
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 117
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 116
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 3
-sub
-store 6
-load 6
-push 0
-lt
-jz wd16_delta_positive
-push 0
-load 6
-sub
-store 6
-wd16_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd16_next
-load 5
-store 9
-push 3
-store 8
-push 98
-store 16
-push 117
-store 17
-push 116
-store 18
-wd16_next:
-wd17:
-push 0
-store 5
-push 1
-load 16
-push 98
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 121
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 2
-sub
-store 6
-load 6
-push 0
-lt
-jz wd17_delta_positive
-push 0
-load 6
-sub
-store 6
-wd17_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd17_next
-load 5
-store 9
-push 2
-store 8
-push 98
-store 16
-push 121
-store 17
-wd17_next:
-wd18:
 push 0
 store 5
 push 1
@@ -2105,6 +1865,162 @@ store 5
 push 1
 load 19
 push 108
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd16_delta_positive
+push 0
+load 6
+sub
+store 6
+wd16_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd16_next
+load 5
+store 9
+push 4
+store 8
+push 99
+store 16
+push 97
+store 17
+push 108
+store 18
+push 108
+store 19
+wd16_next:
+wd17:
+push 0
+store 5
+push 1
+load 16
+push 99
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 110
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd17_delta_positive
+push 0
+load 6
+sub
+store 6
+wd17_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd17_next
+load 5
+store 9
+push 3
+store 8
+push 99
+store 16
+push 97
+store 17
+push 110
+store 18
+wd17_next:
+wd18:
+push 0
+store 5
+push 1
+load 16
+push 99
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 109
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
 eq
 sub
 load 8
@@ -2141,11 +2057,11 @@ push 4
 store 8
 push 99
 store 16
-push 97
+push 111
 store 17
-push 108
+push 109
 store 18
-push 108
+push 101
 store 19
 wd18_next:
 wd19:
@@ -2153,7 +2069,7 @@ push 0
 store 5
 push 1
 load 16
-push 99
+push 100
 eq
 sub
 load 8
@@ -2177,7 +2093,7 @@ add
 store 5
 push 1
 load 18
-push 110
+push 121
 eq
 sub
 load 8
@@ -2212,11 +2128,11 @@ load 5
 store 9
 push 3
 store 8
-push 99
+push 100
 store 16
 push 97
 store 17
-push 110
+push 121
 store 18
 wd19_next:
 wd20:
@@ -2224,7 +2140,7 @@ push 0
 store 5
 push 1
 load 16
-push 99
+push 100
 eq
 sub
 load 8
@@ -2236,7 +2152,7 @@ add
 store 5
 push 1
 load 17
-push 111
+push 105
 eq
 sub
 load 8
@@ -2248,7 +2164,7 @@ add
 store 5
 push 1
 load 18
-push 109
+push 100
 eq
 sub
 load 8
@@ -2258,20 +2174,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 19
-push 101
-eq
-sub
 load 8
 push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
 sub
 store 6
 load 6
@@ -2293,16 +2197,14 @@ lt
 jz wd20_next
 load 5
 store 9
-push 4
+push 3
 store 8
-push 99
+push 100
 store 16
-push 111
+push 105
 store 17
-push 109
+push 100
 store 18
-push 101
-store 19
 wd20_next:
 wd21:
 push 0
@@ -2321,7 +2223,7 @@ add
 store 5
 push 1
 load 17
-push 97
+push 111
 eq
 sub
 load 8
@@ -2331,20 +2233,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 121
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 3
 sub
 store 6
 load 6
@@ -2366,144 +2256,14 @@ lt
 jz wd21_next
 load 5
 store 9
-push 3
+push 2
 store 8
 push 100
 store 16
-push 97
+push 111
 store 17
-push 121
-store 18
 wd21_next:
 wd22:
-push 0
-store 5
-push 1
-load 16
-push 100
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 105
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 100
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 3
-sub
-store 6
-load 6
-push 0
-lt
-jz wd22_delta_positive
-push 0
-load 6
-sub
-store 6
-wd22_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd22_next
-load 5
-store 9
-push 3
-store 8
-push 100
-store 16
-push 105
-store 17
-push 100
-store 18
-wd22_next:
-wd23:
-push 0
-store 5
-push 1
-load 16
-push 100
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 111
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 2
-sub
-store 6
-load 6
-push 0
-lt
-jz wd23_delta_positive
-push 0
-load 6
-sub
-store 6
-wd23_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd23_next
-load 5
-store 9
-push 2
-store 8
-push 100
-store 16
-push 111
-store 17
-wd23_next:
-wd24:
 push 0
 store 5
 push 1
@@ -2545,6 +2305,162 @@ store 5
 push 1
 load 19
 push 110
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd22_delta_positive
+push 0
+load 6
+sub
+store 6
+wd22_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd22_next
+load 5
+store 9
+push 4
+store 8
+push 100
+store 16
+push 111
+store 17
+push 119
+store 18
+push 110
+store 19
+wd22_next:
+wd23:
+push 0
+store 5
+push 1
+load 16
+push 102
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 114
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd23_delta_positive
+push 0
+load 6
+sub
+store 6
+wd23_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd23_next
+load 5
+store 9
+push 3
+store 8
+push 102
+store 16
+push 111
+store 17
+push 114
+store 18
+wd23_next:
+wd24:
+push 0
+store 5
+push 1
+load 16
+push 102
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 114
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 109
 eq
 sub
 load 8
@@ -2579,13 +2495,13 @@ load 5
 store 9
 push 4
 store 8
-push 100
+push 102
 store 16
-push 111
+push 114
 store 17
-push 119
+push 111
 store 18
-push 110
+push 109
 store 19
 wd24_next:
 wd25:
@@ -2593,7 +2509,7 @@ push 0
 store 5
 push 1
 load 16
-push 101
+push 103
 eq
 sub
 load 8
@@ -2605,7 +2521,7 @@ add
 store 5
 push 1
 load 17
-push 97
+push 101
 eq
 sub
 load 8
@@ -2617,7 +2533,7 @@ add
 store 5
 push 1
 load 18
-push 99
+push 116
 eq
 sub
 load 8
@@ -2627,20 +2543,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 19
-push 104
-eq
-sub
 load 8
 push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
 sub
 store 6
 load 6
@@ -2662,23 +2566,21 @@ lt
 jz wd25_next
 load 5
 store 9
-push 4
+push 3
 store 8
-push 101
+push 103
 store 16
-push 97
+push 101
 store 17
-push 99
+push 116
 store 18
-push 104
-store 19
 wd25_next:
 wd26:
 push 0
 store 5
 push 1
 load 16
-push 101
+push 103
 eq
 sub
 load 8
@@ -2690,7 +2592,7 @@ add
 store 5
 push 1
 load 17
-push 118
+push 111
 eq
 sub
 load 8
@@ -2700,32 +2602,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 101
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 110
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
 sub
 store 6
 load 6
@@ -2747,23 +2625,19 @@ lt
 jz wd26_next
 load 5
 store 9
-push 4
+push 2
 store 8
-push 101
+push 103
 store 16
-push 118
+push 111
 store 17
-push 101
-store 18
-push 110
-store 19
 wd26_next:
 wd27:
 push 0
 store 5
 push 1
 load 16
-push 102
+push 103
 eq
 sub
 load 8
@@ -2775,7 +2649,7 @@ add
 store 5
 push 1
 load 17
-push 105
+push 111
 eq
 sub
 load 8
@@ -2787,7 +2661,7 @@ add
 store 5
 push 1
 load 18
-push 110
+push 111
 eq
 sub
 load 8
@@ -2834,11 +2708,11 @@ load 5
 store 9
 push 4
 store 8
-push 102
+push 103
 store 16
-push 105
+push 111
 store 17
-push 110
+push 111
 store 18
 push 100
 store 19
@@ -2848,7 +2722,7 @@ push 0
 store 5
 push 1
 load 16
-push 102
+push 104
 eq
 sub
 load 8
@@ -2860,7 +2734,7 @@ add
 store 5
 push 1
 load 17
-push 105
+push 97
 eq
 sub
 load 8
@@ -2872,7 +2746,7 @@ add
 store 5
 push 1
 load 18
-push 114
+push 100
 eq
 sub
 load 8
@@ -2882,32 +2756,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 19
-push 115
-eq
-sub
 load 8
 push 3
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 20
-push 116
-eq
-sub
-load 8
-push 4
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 5
 sub
 store 6
 load 6
@@ -2929,25 +2779,21 @@ lt
 jz wd28_next
 load 5
 store 9
-push 5
+push 3
 store 8
-push 102
+push 104
 store 16
-push 105
+push 97
 store 17
-push 114
+push 100
 store 18
-push 115
-store 19
-push 116
-store 20
 wd28_next:
 wd29:
 push 0
 store 5
 push 1
 load 16
-push 102
+push 104
 eq
 sub
 load 8
@@ -2959,7 +2805,7 @@ add
 store 5
 push 1
 load 17
-push 111
+push 97
 eq
 sub
 load 8
@@ -2971,7 +2817,7 @@ add
 store 5
 push 1
 load 18
-push 114
+push 115
 eq
 sub
 load 8
@@ -3006,11 +2852,11 @@ load 5
 store 9
 push 3
 store 8
-push 102
+push 104
 store 16
-push 111
+push 97
 store 17
-push 114
+push 115
 store 18
 wd29_next:
 wd30:
@@ -3018,7 +2864,7 @@ push 0
 store 5
 push 1
 load 16
-push 102
+push 104
 eq
 sub
 load 8
@@ -3030,7 +2876,7 @@ add
 store 5
 push 1
 load 17
-push 114
+push 97
 eq
 sub
 load 8
@@ -3042,7 +2888,7 @@ add
 store 5
 push 1
 load 18
-push 111
+push 118
 eq
 sub
 load 8
@@ -3054,7 +2900,7 @@ add
 store 5
 push 1
 load 19
-push 109
+push 101
 eq
 sub
 load 8
@@ -3089,13 +2935,13 @@ load 5
 store 9
 push 4
 store 8
-push 102
+push 104
 store 16
-push 114
+push 97
 store 17
-push 111
+push 118
 store 18
-push 109
+push 101
 store 19
 wd30_next:
 wd31:
@@ -3103,7 +2949,7 @@ push 0
 store 5
 push 1
 load 16
-push 103
+push 104
 eq
 sub
 load 8
@@ -3125,20 +2971,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 116
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 3
 sub
 store 6
 load 6
@@ -3160,21 +2994,19 @@ lt
 jz wd31_next
 load 5
 store 9
-push 3
+push 2
 store 8
-push 103
+push 104
 store 16
 push 101
 store 17
-push 116
-store 18
 wd31_next:
 wd32:
 push 0
 store 5
 push 1
 load 16
-push 103
+push 104
 eq
 sub
 load 8
@@ -3186,7 +3018,7 @@ add
 store 5
 push 1
 load 17
-push 105
+push 101
 eq
 sub
 load 8
@@ -3198,7 +3030,7 @@ add
 store 5
 push 1
 load 18
-push 118
+push 114
 eq
 sub
 load 8
@@ -3208,20 +3040,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 19
-push 101
-eq
-sub
 load 8
 push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
 sub
 store 6
 load 6
@@ -3243,23 +3063,21 @@ lt
 jz wd32_next
 load 5
 store 9
-push 4
+push 3
 store 8
-push 103
+push 104
 store 16
-push 105
-store 17
-push 118
-store 18
 push 101
-store 19
+store 17
+push 114
+store 18
 wd32_next:
 wd33:
 push 0
 store 5
 push 1
 load 16
-push 103
+push 104
 eq
 sub
 load 8
@@ -3271,7 +3089,7 @@ add
 store 5
 push 1
 load 17
-push 111
+push 101
 eq
 sub
 load 8
@@ -3281,8 +3099,32 @@ mul
 load 5
 add
 store 5
+push 1
+load 18
+push 114
+eq
+sub
 load 8
 push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
 sub
 store 6
 load 6
@@ -3304,19 +3146,23 @@ lt
 jz wd33_next
 load 5
 store 9
-push 2
+push 4
 store 8
-push 103
+push 104
 store 16
-push 111
+push 101
 store 17
+push 114
+store 18
+push 101
+store 19
 wd33_next:
 wd34:
 push 0
 store 5
 push 1
 load 16
-push 103
+push 104
 eq
 sub
 load 8
@@ -3340,7 +3186,7 @@ add
 store 5
 push 1
 load 18
-push 111
+push 109
 eq
 sub
 load 8
@@ -3352,7 +3198,7 @@ add
 store 5
 push 1
 load 19
-push 100
+push 101
 eq
 sub
 load 8
@@ -3387,13 +3233,13 @@ load 5
 store 9
 push 4
 store 8
-push 103
+push 104
 store 16
 push 111
 store 17
-push 111
+push 109
 store 18
-push 100
+push 101
 store 19
 wd34_next:
 wd35:
@@ -3401,7 +3247,7 @@ push 0
 store 5
 push 1
 load 16
-push 103
+push 105
 eq
 sub
 load 8
@@ -3413,7 +3259,7 @@ add
 store 5
 push 1
 load 17
-push 114
+push 102
 eq
 sub
 load 8
@@ -3423,44 +3269,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 101
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 97
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 20
-push 116
-eq
-sub
-load 8
-push 4
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 5
 sub
 store 6
 load 6
@@ -3482,25 +3292,19 @@ lt
 jz wd35_next
 load 5
 store 9
-push 5
+push 2
 store 8
-push 103
+push 105
 store 16
-push 114
+push 102
 store 17
-push 101
-store 18
-push 97
-store 19
-push 116
-store 20
 wd35_next:
 wd36:
 push 0
 store 5
 push 1
 load 16
-push 104
+push 105
 eq
 sub
 load 8
@@ -3512,7 +3316,7 @@ add
 store 5
 push 1
 load 17
-push 97
+push 110
 eq
 sub
 load 8
@@ -3522,20 +3326,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 100
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 3
 sub
 store 6
 load 6
@@ -3557,21 +3349,19 @@ lt
 jz wd36_next
 load 5
 store 9
-push 3
+push 2
 store 8
-push 104
+push 105
 store 16
-push 97
+push 110
 store 17
-push 100
-store 18
 wd36_next:
 wd37:
 push 0
 store 5
 push 1
 load 16
-push 104
+push 105
 eq
 sub
 load 8
@@ -3583,7 +3373,7 @@ add
 store 5
 push 1
 load 17
-push 97
+push 110
 eq
 sub
 load 8
@@ -3595,7 +3385,7 @@ add
 store 5
 push 1
 load 18
-push 115
+push 116
 eq
 sub
 load 8
@@ -3605,8 +3395,20 @@ mul
 load 5
 add
 store 5
+push 1
+load 19
+push 111
+eq
+sub
 load 8
 push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
 sub
 store 6
 load 6
@@ -3628,21 +3430,23 @@ lt
 jz wd37_next
 load 5
 store 9
-push 3
+push 4
 store 8
-push 104
+push 105
 store 16
-push 97
+push 110
 store 17
-push 115
+push 116
 store 18
+push 111
+store 19
 wd37_next:
 wd38:
 push 0
 store 5
 push 1
 load 16
-push 104
+push 105
 eq
 sub
 load 8
@@ -3654,7 +3458,7 @@ add
 store 5
 push 1
 load 17
-push 97
+push 115
 eq
 sub
 load 8
@@ -3664,32 +3468,8 @@ mul
 load 5
 add
 store 5
-push 1
-load 18
-push 118
-eq
-sub
 load 8
 push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 101
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
 sub
 store 6
 load 6
@@ -3711,23 +3491,19 @@ lt
 jz wd38_next
 load 5
 store 9
-push 4
+push 2
 store 8
-push 104
+push 105
 store 16
-push 97
+push 115
 store 17
-push 118
-store 18
-push 101
-store 19
 wd38_next:
 wd39:
 push 0
 store 5
 push 1
 load 16
-push 104
+push 105
 eq
 sub
 load 8
@@ -3739,7 +3515,7 @@ add
 store 5
 push 1
 load 17
-push 101
+push 116
 eq
 sub
 load 8
@@ -3774,9 +3550,9 @@ load 5
 store 9
 push 2
 store 8
-push 104
+push 105
 store 16
-push 101
+push 116
 store 17
 wd39_next:
 wd40:
@@ -3784,7 +3560,7 @@ push 0
 store 5
 push 1
 load 16
-push 104
+push 106
 eq
 sub
 load 8
@@ -3796,7 +3572,7 @@ add
 store 5
 push 1
 load 17
-push 101
+push 117
 eq
 sub
 load 8
@@ -3808,7 +3584,7 @@ add
 store 5
 push 1
 load 18
-push 114
+push 115
 eq
 sub
 load 8
@@ -3818,8 +3594,20 @@ mul
 load 5
 add
 store 5
+push 1
+load 19
+push 116
+eq
+sub
 load 8
 push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
 sub
 store 6
 load 6
@@ -3841,21 +3629,23 @@ lt
 jz wd40_next
 load 5
 store 9
-push 3
+push 4
 store 8
-push 104
+push 106
 store 16
-push 101
+push 117
 store 17
-push 114
+push 115
 store 18
+push 116
+store 19
 wd40_next:
 wd41:
 push 0
 store 5
 push 1
 load 16
-push 104
+push 107
 eq
 sub
 load 8
@@ -3867,7 +3657,7 @@ add
 store 5
 push 1
 load 17
-push 101
+push 110
 eq
 sub
 load 8
@@ -3879,7 +3669,7 @@ add
 store 5
 push 1
 load 18
-push 114
+push 111
 eq
 sub
 load 8
@@ -3891,7 +3681,7 @@ add
 store 5
 push 1
 load 19
-push 101
+push 119
 eq
 sub
 load 8
@@ -3926,13 +3716,13 @@ load 5
 store 9
 push 4
 store 8
-push 104
+push 107
 store 16
-push 101
+push 110
 store 17
-push 114
+push 111
 store 18
-push 101
+push 119
 store 19
 wd41_next:
 wd42:
@@ -3940,7 +3730,7 @@ push 0
 store 5
 push 1
 load 16
-push 104
+push 108
 eq
 sub
 load 8
@@ -3952,7 +3742,7 @@ add
 store 5
 push 1
 load 17
-push 111
+push 105
 eq
 sub
 load 8
@@ -3964,7 +3754,7 @@ add
 store 5
 push 1
 load 18
-push 109
+push 107
 eq
 sub
 load 8
@@ -4011,766 +3801,14 @@ load 5
 store 9
 push 4
 store 8
-push 104
+push 108
 store 16
-push 111
+push 105
 store 17
-push 109
+push 107
 store 18
 push 101
 store 19
 wd42_next:
-wd43:
-push 0
-store 5
-push 1
-load 16
-push 104
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 111
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 119
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 3
-sub
-store 6
-load 6
-push 0
-lt
-jz wd43_delta_positive
-push 0
-load 6
-sub
-store 6
-wd43_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd43_next
-load 5
-store 9
-push 3
-store 8
-push 104
-store 16
-push 111
-store 17
-push 119
-store 18
-wd43_next:
-wd44:
-push 0
-store 5
-push 1
-load 16
-push 105
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 102
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 2
-sub
-store 6
-load 6
-push 0
-lt
-jz wd44_delta_positive
-push 0
-load 6
-sub
-store 6
-wd44_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd44_next
-load 5
-store 9
-push 2
-store 8
-push 105
-store 16
-push 102
-store 17
-wd44_next:
-wd45:
-push 0
-store 5
-push 1
-load 16
-push 105
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 110
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 2
-sub
-store 6
-load 6
-push 0
-lt
-jz wd45_delta_positive
-push 0
-load 6
-sub
-store 6
-wd45_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd45_next
-load 5
-store 9
-push 2
-store 8
-push 105
-store 16
-push 110
-store 17
-wd45_next:
-wd46:
-push 0
-store 5
-push 1
-load 16
-push 105
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 110
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 116
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 111
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
-sub
-store 6
-load 6
-push 0
-lt
-jz wd46_delta_positive
-push 0
-load 6
-sub
-store 6
-wd46_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd46_next
-load 5
-store 9
-push 4
-store 8
-push 105
-store 16
-push 110
-store 17
-push 116
-store 18
-push 111
-store 19
-wd46_next:
-wd47:
-push 0
-store 5
-push 1
-load 16
-push 105
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 115
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 2
-sub
-store 6
-load 6
-push 0
-lt
-jz wd47_delta_positive
-push 0
-load 6
-sub
-store 6
-wd47_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd47_next
-load 5
-store 9
-push 2
-store 8
-push 105
-store 16
-push 115
-store 17
-wd47_next:
-wd48:
-push 0
-store 5
-push 1
-load 16
-push 105
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 116
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 2
-sub
-store 6
-load 6
-push 0
-lt
-jz wd48_delta_positive
-push 0
-load 6
-sub
-store 6
-wd48_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd48_next
-load 5
-store 9
-push 2
-store 8
-push 105
-store 16
-push 116
-store 17
-wd48_next:
-wd49:
-push 0
-store 5
-push 1
-load 16
-push 106
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 117
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 115
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 116
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
-sub
-store 6
-load 6
-push 0
-lt
-jz wd49_delta_positive
-push 0
-load 6
-sub
-store 6
-wd49_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd49_next
-load 5
-store 9
-push 4
-store 8
-push 106
-store 16
-push 117
-store 17
-push 115
-store 18
-push 116
-store 19
-wd49_next:
-wd50:
-push 0
-store 5
-push 1
-load 16
-push 107
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 110
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 111
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 119
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
-sub
-store 6
-load 6
-push 0
-lt
-jz wd50_delta_positive
-push 0
-load 6
-sub
-store 6
-wd50_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd50_next
-load 5
-store 9
-push 4
-store 8
-push 107
-store 16
-push 110
-store 17
-push 111
-store 18
-push 119
-store 19
-wd50_next:
-wd51:
-push 0
-store 5
-push 1
-load 16
-push 108
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 105
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 107
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 101
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 4
-sub
-store 6
-load 6
-push 0
-lt
-jz wd51_delta_positive
-push 0
-load 6
-sub
-store 6
-wd51_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd51_next
-load 5
-store 9
-push 4
-store 8
-push 108
-store 16
-push 105
-store 17
-push 107
-store 18
-push 101
-store 19
-wd51_next:
-wd52:
-push 0
-store 5
-push 1
-load 16
-push 108
-eq
-sub
-load 8
-push 0
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 17
-push 105
-eq
-sub
-load 8
-push 1
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 18
-push 116
-eq
-sub
-load 8
-push 2
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 19
-push 116
-eq
-sub
-load 8
-push 3
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 20
-push 108
-eq
-sub
-load 8
-push 4
-gt
-mul
-load 5
-add
-store 5
-push 1
-load 21
-push 101
-eq
-sub
-load 8
-push 5
-gt
-mul
-load 5
-add
-store 5
-load 8
-push 6
-sub
-store 6
-load 6
-push 0
-lt
-jz wd52_delta_positive
-push 0
-load 6
-sub
-store 6
-wd52_delta_positive:
-load 5
-load 6
-add
-store 5
-load 5
-load 9
-lt
-jz wd52_next
-load 5
-store 9
-push 6
-store 8
-push 108
-store 16
-push 105
-store 17
-push 116
-store 18
-push 116
-store 19
-push 108
-store 20
-push 101
-store 21
-wd52_next:
 jmp note_draw
 end
