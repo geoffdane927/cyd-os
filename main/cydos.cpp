@@ -7,14 +7,19 @@
 #include <WiFi.h>
 #include <TFT_eSPI.h>
 #include <XPT2046_Touchscreen.h>
+#include <Bluepad32.h>
 
-static constexpr int TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
+static constexpr int CYD_TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
 static constexpr int SD_SCK=18, SD_MISO=19, SD_MOSI=23;
 static constexpr int W=320, H=240;
 TFT_eSPI tft;
-XPT2046_Touchscreen touch(TOUCH_CS,TOUCH_IRQ);
+XPT2046_Touchscreen touch(CYD_TOUCH_CS,TOUCH_IRQ);
 SPIClass sdSPI(HSPI);
 Preferences prefs;
+static ControllerPtr gamepadSlots[BP32_MAX_GAMEPADS]={};
+static void gamepadConnected(ControllerPtr ctl){for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(!gamepadSlots[i]){gamepadSlots[i]=ctl;break;}}
+static void gamepadDisconnected(ControllerPtr ctl){for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(gamepadSlots[i]==ctl){gamepadSlots[i]=nullptr;break;}}
+static void gamepadUpdate(){BP32.update();}
 struct Palette { uint16_t bg,panel,panelEdge,bar,text,muted,accent,accent2,tile,success,warning; };
 static Palette theme={0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0xFFFF,0x07E0,0xFBE0};
 bool sdReady=false, calibrated=false, fileView=false;
@@ -79,7 +84,7 @@ static void files(){
  tft.drawCentreString(fileScroll>0?"< PREV":"",76,220,1);tft.drawCentreString(String(total?fileScroll+1:0)+"-"+String(min(total,fileScroll+4))+" / "+String(total),160,220,1);
  tft.drawCentreString(fileScroll<maxScroll?"NEXT >":"",244,220,1);
 }
-static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,4);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
+static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,2);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
 // CYA2 compact bytecode runtime. Apps are binary packages loaded from SD;
 // no app-specific code or assets are linked into the OS firmware.
 #pragma pack(push,1)
@@ -94,7 +99,7 @@ enum CyaOpcode : uint8_t {
   CYA_RESERVED_28=28,CYA_RESERVED_29=29,CYA_RESERVED_30=30,CYA_RESERVED_31=31,CYA_RESERVED_32=32,CYA_GLYPHTEXT=33,CYA_RESERVED_34=34,
   CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,
   CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,
-  CYA_RESERVED_50=50,CYA_RESERVED_51=51,CYA_RESERVED_52=52,CYA_RESERVED_53=53,CYA_RESERVED_54=54,CYA_RESERVED_55=55,CYA_RESERVED_56=56,CYA_RESERVED_57=57,CYA_RESERVED_58=58,CYA_RESERVED_59=59,CYA_RESERVED_60=60,CYA_RESERVED_61=61,CYA_RESERVED_62=62,CYA_RESERVED_63=63,CYA_RESERVED_64=64,CYA_RESERVED_65=65,CYA_KEYBOARD=66
+  CYA_RESERVED_50=50,CYA_RESERVED_51=51,CYA_RESERVED_52=52,CYA_RESERVED_53=53,CYA_RESERVED_54=54,CYA_RESERVED_55=55,CYA_RESERVED_56=56,CYA_RESERVED_57=57,CYA_RESERVED_58=58,CYA_RESERVED_59=59,CYA_RESERVED_60=60,CYA_RESERVED_61=61,CYA_RESERVED_62=62,CYA_RESERVED_63=63,CYA_RESERVED_64=64,CYA_RESERVED_65=65,CYA_KEYBOARD=66,CYA_GAMEPAD=67
 };
 static int32_t cyaStack[128],cyaVars[32];
 static File cyaAppFile;
@@ -214,7 +219,7 @@ static void runApp(const String&path){
  const uint32_t count=h.codeSize/sizeof(CyaInstruction);uint32_t pc=0,wake=0,lastFrame=millis();int sp=0;bool running=true,downPrev=false;uint32_t holdStart=0;
  memset(cyaVars,0,sizeof(cyaVars));if(cyaAppFileOpen){cyaAppFile.close();cyaAppFileOpen=false;}cyaBytesWritten=0;tft.fillScreen(TFT_BLACK);
  while(running){
-  pollBootButton();if(bootHomeRequested){bootHomeRequested=false;running=false;break;}
+  gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;running=false;break;}
   int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
   if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
   if(wake){if((int32_t)(millis()-wake)<0){delay(3);continue;}wake=0;}
@@ -316,6 +321,27 @@ static void runApp(const String&path){
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);
       bool ok=p&&paintBmpOpen(p);if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
     }
+    case CYA_GAMEPAD:{
+      int slot=(int)in.a,field=(int)in.b;int32_t value=0;
+      ControllerPtr ctl=(slot>=0&&slot<BP32_MAX_GAMEPADS)?gamepadSlots[slot]:nullptr;
+      bool connected=ctl&&ctl->isConnected();
+      if(field==0)value=connected?1:0;
+      else if(connected){
+       switch(field){
+        case 1:value=ctl->axisX();break;case 2:value=ctl->axisY();break;
+        case 3:value=ctl->axisRX();break;case 4:value=ctl->axisRY();break;
+        case 5:value=ctl->throttle();break;case 6:value=ctl->brake();break;
+        case 7:value=ctl->buttons();break;case 8:value=ctl->dpad();break;
+        case 9:value=ctl->miscButtons();break;case 10:value=ctl->battery();break;
+        case 11:value=ctl->a();break;case 12:value=ctl->b();break;
+        case 13:value=ctl->x();break;case 14:value=ctl->y();break;
+        case 15:value=ctl->l1();break;case 16:value=ctl->r1();break;
+        case 17:value=ctl->miscStart();break;case 18:value=ctl->miscSelect();break;
+        default:value=0;break;
+       }
+      }
+      if(!cyaPush(value,sp,h.stackWords))running=false;break;
+    }
     default:running=false;break;
    }
    if(!running)break;
@@ -349,13 +375,43 @@ static void wifiSettings(){
   }
  }
 }
+static void bluetoothSettings(){
+ wifiGoHome=false;BP32.enableNewBluetoothConnections(true);
+ auto draw=[&](){
+  tft.fillScreen(theme.bg);header("Bluetooth gamepad");
+  tft.setTextColor(theme.text,theme.bg);tft.drawString("Pair your Xbox controller:",8,40,2);
+  tft.setTextColor(theme.muted,theme.bg);tft.drawString("Hold its Pair button until it flashes.",8,62,1);
+  int shown=0;
+  for(int i=0;i<BP32_MAX_GAMEPADS;i++){
+   ControllerPtr ctl=gamepadSlots[i];
+   if(ctl&&ctl->isConnected()){
+    tft.fillRoundRect(8,88+shown*30,304,25,4,theme.panel);
+    tft.setTextColor(theme.success,theme.panel);
+    String label=String(ctl->getModelName())+" CONNECTED";
+    tft.drawString(label,14,94+shown*30,2);shown++;
+   }
+  }
+  if(!shown){tft.setTextColor(theme.warning,theme.bg);tft.drawString("No controller connected yet.",8,94,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Scanning for Bluetooth gamepads...",8,119,1);}
+  tft.fillRoundRect(8,205,142,28,5,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString("RESCAN",79,212,2);
+  tft.fillRoundRect(170,205,142,28,5,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("BACK",241,212,2);
+ };
+ draw();uint32_t lastDraw=millis();
+ while(true){
+  gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;wifiGoHome=true;return;}
+  if(millis()-lastDraw>500){draw();lastDraw=millis();}
+  int x,y;if(getTouch(x,y)){if(y>=198&&x<160){BP32.enableNewBluetoothConnections(true);draw();lastDraw=millis();}else if(y>=198&&x>=160)return;}
+  delay(8);
+ }
+}
 static void settings(){
- tft.fillScreen(theme.bg);header("Settings");tft.setTextColor(theme.text,theme.bg);tft.drawString("Appearance",12,43,2);
- tft.fillRoundRect(10,66,300,42,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,79,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString("Default (iOS 6)",298,79,2);
- tft.fillRoundRect(10,116,300,34,6,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,126,2);
- tft.fillRoundRect(10,158,300,34,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Wi-Fi",20,167,2);tft.setTextColor(WiFi.status()==WL_CONNECTED?theme.success:theme.muted,theme.panel);tft.drawRightString(WiFi.status()==WL_CONNECTED?WiFi.SSID():"Not connected",298,167,2);
- tft.fillRoundRect(165,198,145,32,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
- uint32_t st=millis();while(millis()-st<30000){pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();return;}int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=158&&y<194){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=198){home();return;}}delay(10);}home();
+ tft.fillScreen(theme.bg);header("Settings");
+ tft.fillRoundRect(10,38,300,27,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,44,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString("Default (iOS 6)",298,44,2);
+ tft.fillRoundRect(10,73,300,32,5,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,81,2);
+ tft.fillRoundRect(10,113,300,32,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Wi-Fi",20,121,2);tft.setTextColor(WiFi.status()==WL_CONNECTED?theme.success:theme.muted,theme.panel);tft.drawRightString(WiFi.status()==WL_CONNECTED?WiFi.SSID():"Not connected",298,121,2);
+ int connected=0;for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(gamepadSlots[i]&&gamepadSlots[i]->isConnected())connected++;
+ tft.fillRoundRect(10,153,300,32,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Bluetooth gamepad",20,161,2);tft.setTextColor(connected?theme.success:theme.muted,theme.panel);tft.drawRightString(connected?"Connected":"Not connected",298,161,2);
+ tft.fillRoundRect(165,199,145,31,5,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
+ uint32_t st=millis();while(millis()-st<30000){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();return;}int x,y;if(getTouch(x,y)){if(y>=73&&y<108){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=113&&y<148){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=153&&y<190){bluetoothSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=199){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
@@ -382,7 +438,7 @@ static void serialService(){
 }
 void setup(){
  pinMode(0,INPUT_PULLUP);bootWasDown=(digitalRead(0)==LOW);
- Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
+ Serial.begin(115200);Serial.setTimeout(50);BP32.setup(&gamepadConnected,&gamepadDisconnected,true);SPI.begin(14,12,13,15);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
  sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");WiFi.mode(WIFI_STA);WiFi.setSleep(true);prefs.begin("cydos",true);String savedSsid=prefs.getString("wssid","");String savedPass=prefs.getString("wpass","");prefs.end();if(savedSsid.length())WiFi.begin(savedSsid.c_str(),savedPass.c_str());home();if(!calibrated)toast("Open Setup to calibrate touch");
 }
-void loop(){pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();}serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
+void loop(){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();}serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}

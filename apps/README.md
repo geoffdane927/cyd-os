@@ -20,6 +20,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | `dungeon_shift.asm` | Dungeon Shift | Turn-based dungeon crawler: navigate a grid, collect a key and healing potion, evade a pursuing slime, and reach the exit. |
 | `pong_classic.asm` | Pong Classic | Touch-controlled Pong with randomized paddle-hit angles, a slower and deliberately beatable CPU, and a steady non-flashing court; first to five points wins. |
 | `fruit_slice.asm` | Fruit Slice | Swipe through randomly sized waves of one to three hollow, randomly colored fruit outlines; bombs remain solid black, are harmless if they fall, and end the game if sliced. |
+| `gamepad_test.asm` | Gamepad Test | Bluetooth controller diagnostic showing connection state and left-stick axes. |
 
 ## Build and transfer on Windows
 
@@ -66,7 +67,7 @@ Assembly operations:
 `push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
 `lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
 `fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
-`random`, `time`, `glyphtext` (draw one ASCII character), `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, `keyboard`, and `end`.
+`random`, `time`, `glyphtext` (draw one ASCII character), `gamepad SLOT FIELD`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, `keyboard`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
@@ -123,3 +124,25 @@ py tools\\cydos_pc.py --port COM4 put my_picture.bmp /DATA/LINEPAINT.BMP
 The CYA2 canvas operations are `canvasclear COLOR`, `canvasline` (five stack arguments: x0,y0,x1,y1,color), and `canvasdraw`. `bmpsave "/path.bmp"` and `bmpopen "/path.bmp"` operate on the 320x176 canvas and push 1 on success or 0 on failure.
 
 
+
+## Bluetooth gamepad input
+
+The `gamepad SLOT FIELD` instruction pushes one signed 32-bit value. Slot 0
+is the first connected controller. Field values:
+
+| Field | Meaning |
+|---:|---|
+| 0 | Connected (1/0) |
+| 1, 2 | Left stick X/Y (-511..512) |
+| 3, 4 | Right stick X/Y (-511..512) |
+| 5, 6 | Throttle/brake (0..1023) |
+| 7 | Button bitmask |
+| 8 | D-pad bitmask |
+| 9 | Miscellaneous button bitmask |
+| 10 | Battery (0..255; 0 unknown) |
+| 11–14 | A, B, X, Y (1 pressed) |
+| 15–16 | LB, RB |
+| 17–18 | Start, Select/View |
+
+The runtime polls Bluepad32 during the normal OS loop and during CYA2 app
+frames, so controller input continues updating while an SD app is running.
