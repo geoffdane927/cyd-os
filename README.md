@@ -100,8 +100,18 @@ The standard ESP32-2432S024R pinout does not expose a battery-voltage monitor to
 
 ## Build and install
 
-    py -m pip install -U platformio
+For a fresh checkout, clone with submodules enabled:
+
+    git clone --recurse-submodules https://github.com/geoffdane927/cyd-os.git
+    cd cyd-os
+
+For an existing checkout, initialize/update the pinned libraries with:
+
     git submodule update --init --recursive
+
+Then build:
+
+    py -m pip install -U platformio
     pio run -e cyd_2432s024r
 
 Firmware output: .pio/build/cyd_2432s024r/firmware.bin.
