@@ -172,7 +172,6 @@ static const char* cyaPathAt(const char* strings,uint32_t size,int32_t offset){
  if(offset<0||(uint32_t)offset>=size)return nullptr;const char*p=strings+offset;size_t remain=size-(uint32_t)offset;if(!memchr(p,0,remain))return nullptr;String path(p);if(!safePath(path)||path=="/")return nullptr;return p;
 }
 static void runApp(const String&path){
- handwritingFastText="";handwritingCandidateCount=0;
  if(!sdReady){toast("SD unavailable");return;}
  if(!safePath(path)||!path.endsWith(".cya")){toast("Invalid app path");return;}
  File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}
