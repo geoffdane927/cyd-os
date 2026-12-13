@@ -200,7 +200,7 @@ static int handwritingNNClassify(const uint8_t*source){
  int best=0;float bestScore=-3.4e38f;
  for(int c=0;c<26;c++){
   float score=handwritingNNBias2[c];
-  for(int h=0;h<32;h++)score+=hidden[h]*(float)handwritingNNWeights2[h*26+c]*handwritingNNHeader.scale2;
+  for(int h=0;h<64;h++)score+=hidden[h]*(float)handwritingNNWeights2[h*26+c]*handwritingNNHeader.scale2;
   if(score>bestScore){bestScore=score;best=c;}
  }
  return 'a'+best;
