@@ -172,14 +172,14 @@ struct HandwritingNNHeader { char magic[4]; uint16_t inputs,hidden,outputs; floa
 static bool handwritingNNLoaded=false;
 static int handwritingNNState=0;
 static HandwritingNNHeader handwritingNNHeader;
-static float handwritingNNBias1[32],handwritingNNBias2[26];
-static int8_t handwritingNNWeights1[256*32],handwritingNNWeights2[32*26];
+static float handwritingNNBias1[64],handwritingNNBias2[26];
+static int8_t handwritingNNWeights1[256*64],handwritingNNWeights2[64*26];
 static bool handwritingNNLoad(){
  if(handwritingNNLoaded)return true;
  if(handwritingNNState<0||!sdReady||!SD.exists("/DATA/HANDWRITING.NN"))return false;
  File f=SD.open("/DATA/HANDWRITING.NN",FILE_READ);if(!f)return false;
  bool ok=f.read((uint8_t*)&handwritingNNHeader,sizeof(handwritingNNHeader))==sizeof(handwritingNNHeader);
- ok=ok&&memcmp(handwritingNNHeader.magic,"HNN1",4)==0&&handwritingNNHeader.inputs==256&&handwritingNNHeader.hidden==32&&handwritingNNHeader.outputs==26&&handwritingNNHeader.scale1>0.0f&&handwritingNNHeader.scale2>0.0f;
+ ok=ok&&memcmp(handwritingNNHeader.magic,"HNN1",4)==0&&handwritingNNHeader.inputs==256&&handwritingNNHeader.hidden==64&&handwritingNNHeader.outputs==26&&handwritingNNHeader.scale1>0.0f&&handwritingNNHeader.scale2>0.0f;
  if(ok)ok=f.read((uint8_t*)handwritingNNBias1,sizeof(handwritingNNBias1))==sizeof(handwritingNNBias1);
  if(ok)ok=f.read((uint8_t*)handwritingNNBias2,sizeof(handwritingNNBias2))==sizeof(handwritingNNBias2);
  if(ok)ok=f.read((uint8_t*)handwritingNNWeights1,sizeof(handwritingNNWeights1))==sizeof(handwritingNNWeights1);
@@ -191,10 +191,10 @@ static bool handwritingNNLoad(){
 static int handwritingNNClassify(const uint8_t*source){
  if(!handwritingNNLoad())return -1;
  uint8_t query[32];memcpy(query,source,32);handwritingNormalize(query);
- float hidden[32];
- for(int h=0;h<32;h++){
+ float hidden[64];
+ for(int h=0;h<64;h++){
   float sum=handwritingNNBias1[h];
-  for(int i=0;i<256;i++)if(query[i>>3]&(1u<<(i&7)))sum+=(float)handwritingNNWeights1[i*32+h]*handwritingNNHeader.scale1;
+  for(int i=0;i<256;i++)if(query[i>>3]&(1u<<(i&7)))sum+=(float)handwritingNNWeights1[i*64+h]*handwritingNNHeader.scale1;
   hidden[h]=sum>0.0f?sum:0.0f;
  }
  int best=0;float bestScore=-3.4e38f;
