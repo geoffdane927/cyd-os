@@ -21,6 +21,17 @@ jobs:
       - name: Validate PC tools and package sample SD apps
         run: |
           python -m py_compile tools/cya_pack.py tools/cydos_pc.py
+          python - <<'PY'
+          import importlib.util, struct
+          spec = importlib.util.spec_from_file_location("cya_pack", "tools/cya_pack.py")
+          packer = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(packer)
+          legacy = packer.assemble("push 1\\nend\\n")
+          assert legacy[:4] == b"CYA2" and struct.unpack_from("<H", legacy, 4)[0] == 2
+          configured = packer.assemble(".speed 8000\\n.option fastdraw\\n.option uncapped\\npush 1\\nend\\n")
+          assert configured[:4] == b"CYA2" and struct.unpack_from("<H", configured, 4)[0] == 3
+          assert struct.unpack_from("<II", configured, 28) == (8000, 3)
+          PY
           mkdir -p dist/APPS
           python tools/cya_pack.py apps/hello.asm dist/APPS/hello.cya
           python tools/cya_pack.py apps/file_demo.asm dist/APPS/file_demo.cya
