@@ -15,7 +15,7 @@ def assemble(src):
   if match:
    label=match.group(1)
    if label in labels: raise ValueError("duplicate label "+label)
-   labels[label]=sum(4 if row[0]=="glyphtext" else 3 if row[0]=="text" else 1 for row in rows)
+   labels[label]=sum(3 if row[0]=="text" else 1 for row in rows)
    line=(match.group(2) or "").strip()
    if not line: continue
   a=shlex.split(line); op=a.pop(0).lower()
@@ -34,10 +34,6 @@ def assemble(src):
   elif op in ("jmp","jz"):
    if len(a)!=1 or a[0] not in labels: raise ValueError("unknown label "+str(a))
    imm=labels[a[0]]
-  elif op=="glyphtext":
-   if len(a)!=3: raise ValueError("glyphtext syntax: glyphtext X Y CHAR_CODE")
-   for value in a: code.extend(INS.pack(OPS["push"],0,0,num(value)))
-   code.extend(INS.pack(OPS[op],0,0,0)); continue
   elif op=="text":
    if len(a)!=3: raise ValueError('text syntax: text X Y "message"')
    x0,y0=num(a[0]),num(a[1]); off=len(strings); strings.extend(a[2].encode("utf-8")+b"\0")
