@@ -2,7 +2,7 @@
 """Train a tiny EMNIST Letters model and export /DATA/HANDWRITING.NN for CYD-OS.
 
 Dependencies: Python 3.10+ and NumPy (pip install numpy)
-The output is a small quantized 16x16 -> 32 -> 26 model.
+The output is a small quantized 16x16 -> 64 -> 26 model.
 """
 from __future__ import annotations
 import argparse
