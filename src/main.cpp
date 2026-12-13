@@ -133,6 +133,9 @@ static void handwritingMark(int x,int y,bool down){
  }
  handwritingPrevX=x;handwritingPrevY=y;handwritingPrevDown=true;
 }
+static void handwritingNormalize(uint8_t bits[32]);
+static void handwritingVariants(const uint8_t*src,uint8_t out[9][32]);
+static int handwritingDistance(const uint8_t variants[9][32],const uint8_t*b);
 static uint8_t handwritingCount(uint8_t label){
  if(label<32||label>126||!handwritingPrepare())return 0;
  File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return 0;
