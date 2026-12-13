@@ -1,33 +1,10 @@
 ; PONG - first to five. Drag left half to move player paddle.
-; CPU follows the ball at 4px/frame; ball moves 4x3.
+; Court/divider are drawn once; only moving sprites are erased each frame.
 ; Hold top-left to exit.
 clear black
 text 112 6 "PONG"
 text 8 28 "YOU"
 text 268 28 "CPU"
-push 120
-store 4
-push 160
-store 5
-push 120
-store 6
-push 160
-store 8
-push 0
-store 9
-push 0
-store 10
-push 4
-store 11
-push 3
-store 12
-pong_frame:
-push 0
-push 44
-push 320
-push 196
-push black
-fillrect
 push 158
 push 48
 push 4
@@ -51,6 +28,50 @@ push 168
 push 4
 push 8
 push 8421
+fillrect
+push 120
+store 4
+push 160
+store 5
+push 120
+store 6
+push 160
+store 8
+push 0
+store 9
+push 0
+store 10
+push 4
+store 11
+push 3
+store 12
+pong_frame:
+; Erase only the previous moving sprites; the court/divider stay static.
+push 12
+load 4
+push 22
+sub
+push 8
+push 44
+push black
+fillrect
+push 300
+load 8
+push 22
+sub
+push 8
+push 44
+push black
+fillrect
+load 5
+push 6
+sub
+load 6
+push 6
+sub
+push 12
+push 12
+push black
 fillrect
 touch
 store 3
