@@ -21,7 +21,7 @@ String currentPath="/", toastText;
 uint32_t toastUntil=0;
 struct Affine {float a,b,c,d,e,f;} tm;
 
-static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0&&p.indexOf('\0')<0;}
+static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0;}
 static void toast(const String&s){toastText=s;toastUntil=millis()+1800;}
 static void header(const String&s){tft.fillRect(0,0,W,30,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString(fileView?"< BACK":"CYD-OS",8,8,2);tft.setTextColor(theme.accent2,theme.bar);tft.drawRightString(s,W-8,8,2);}
 static bool solve3(float m[3][4],float o[3]){
