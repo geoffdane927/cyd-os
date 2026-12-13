@@ -182,7 +182,7 @@ text 246 166 "READ"
 load 7
 push 0
 gt
-jz note_loop
+jz note_release
 push 62
 push 34
 wordtext
