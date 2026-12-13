@@ -9,6 +9,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | Source | App | Description |
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
+| `file_demo.asm` | SD File Demo | Creates a text file on the SD card, writes four bytes, reopens it, and draws the bytes back on screen. |
 | `handwriting_lab.asm` | Handwriting Lab | Sequential lowercase tutor (two samples per letter) plus a word notepad with add, closest-word lookup, space, backspace, and clear. Includes an alphabetically sorted embedded starter dictionary; closest spelling wins, with alphabetical tie-breaking. Uses normalized handwriting templates in the shared SD-card dictionary. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
@@ -59,7 +60,7 @@ Assembly operations:
 `push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
 `lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
 `fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
-`random`, `time`, `inkclear`, `inkmark`, `inksave`, `inkmatch`, `inkrender`, `glyphtext`, `inkcount`, and `end`.
+`random`, `time`, `inkclear`, `inkmark`, `inksave`, `inkmatch`, `inkrender`, `glyphtext`, `inkcount`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
@@ -90,3 +91,18 @@ The shared CYA2 handwriting operations are:
 New samples and input strokes are normalized to a centered 16x16 glyph before matching. Recognition checks small one-pixel shifts to tolerate slight alignment differences. The notepad builds words by recognizing one separately written letter at a time; it is not continuous cursive word segmentation.
 
 Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 43 common words. Training progress is counted in app memory, so the app does not need the newer `inkcount` firmware opcode; it restarts the two-sample count when the app is relaunched. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. The current CYA2 runtime has no generic SD-file read instruction, so a larger dictionary requires recompiling the app with more embedded entries (not a firmware update). This is a lightweight template recognizer, not a pretrained neural network.
+
+## App file access
+
+CYA2 apps can now use the SD card directly without a PC transfer or firmware-specific app code. Paths are absolute (for example, `/DATA/notes.txt`) and must not contain `..` or backslashes. Create the parent directory first with `filemkdir`; it creates one directory level.
+
+- `fileopen "/path" read|write|append`: open one file; pushes 1 on success, 0 on failure. `write` replaces/truncates the file; `append` adds to its end. Opening another file closes the previous app file.
+- `fileread`: pushes the next byte (0–255), or -1 at end of file / on failure.
+- `filewrite`: pops a value, writes its low 8 bits, then pushes 1 on success or 0 on failure.
+- `filesize`: pushes the open file's byte size, or -1 if no file is open.
+- `fileseek`: pops an absolute byte offset from the start and pushes 1 on success, 0 on failure.
+- `fileflush`: flushes the open file and pushes 1 if a file is open, otherwise 0.
+- `fileclose`: flushes and closes the current file.
+- `fileexists "/path"`, `filedelete "/path"`, `filemkdir "/path"`: each pushes 1 on success / true and 0 otherwise.
+
+Only one app file handle is open at a time. File data is byte-oriented; encode text as UTF-8 bytes yourself. To avoid an accidental runaway app filling the card, each app launch is limited to 512 KiB of successful writes. Files remain on the SD card after the app exits. The OS closes any still-open app file automatically when the app exits.
