@@ -238,6 +238,7 @@ static void handwritingWordRender(){
   }
  }
 }
+static String handwritingDictionaryLookup(const String&raw);
 static int handwritingWordRecognize(){
  handwritingWord="";
  int x=0,segments=0;
