@@ -43,6 +43,7 @@ push 1
 store 20
 push 0
 store 21
+push 0
 store 22
 push 0
 store 23
