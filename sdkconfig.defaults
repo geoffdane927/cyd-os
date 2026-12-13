@@ -1,4 +1,9 @@
 # Original ESP32 dual-mode Bluetooth (BLE + BR/EDR) for Xbox Wireless pads.
+# Apply size optimization to ESP-IDF components as well as application sources;
+# the dual-mode Bluetooth controller otherwise pushes the fixed IRAM region over
+# the ESP32's limit.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_OPTIMIZATION_ASSERTIONS_DISABLE=y
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_ESP32_XTAL_FREQ_AUTO=y
 # Keep the ESP-IDF console from sharing UART0 with CYD-OS PC transfer.
