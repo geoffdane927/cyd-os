@@ -160,7 +160,10 @@ input. It does not include a built-in Mode7 renderer or 3D transform engine;
 those can be implemented in external SD-card app code. Bluetooth controller
 support is a shared runtime service, not an app embedded in firmware. The original ESP32 has no GPU and no
 PSRAM should be assumed. The Bluetooth integration uses the original ESP32's
-built-in dual-mode radio and makes no hardware or partition-table changes. Arbitrary native binaries cannot be executed directly
+built-in dual-mode radio and makes no hardware or partition-table changes.
+The checked-in `default.csv` is the same default OTA/NVS/SPIFFS partition map
+used by the existing Arduino build; it is explicit because ESP-IDF requires
+the CSV file to be present in the project. Arbitrary native binaries cannot be executed directly
 from SD, so the runtime uses bounded bytecode rather than a native loader.
 
 CI and physical board testing are still required; do not assume a successful
