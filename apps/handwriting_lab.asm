@@ -499,11 +499,11 @@ jz fast_button_check
 load 0
 push 104
 lt
-jz fast_pick1
-push 2
+jz fast_x_ge104
+push 0
 fastpick
 jmp fast_draw
-fast_pick1:
+fast_x_ge104:
 load 0
 push 208
 lt
@@ -512,7 +512,7 @@ push 1
 fastpick
 jmp fast_draw
 fast_pick2:
-push 0
+push 2
 fastpick
 jmp fast_draw
 fast_button_check:
