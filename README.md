@@ -61,10 +61,43 @@ is saved in NVS. SD should be FAT32.
     py -m pip install -U platformio
     pio run -e cyd_2432s024r
 
-Firmware output: .pio/build/cyd_2432s024r/firmware.bin. Keep ESP32 Launcher
-installed. Do not write this app image at address 0x0 or repartition flash
-without checking the Launcher's current slot layout. Install only into a
-Launcher-managed app slot with enough free space.
+Firmware output: .pio/build/cyd_2432s024r/firmware.bin.
+
+### Install through Launcher over USB (preserves Launcher)
+
+This procedure is for **bmorcelli's ESP32 Launcher**, with its serial
+`flash firmware` command enabled. It installs CYD-OS as a separate Launcher
+app slot; it does not write a bootloader or partition table.
+
+1. Boot the CYD into Launcher and connect it to the PC with a data-capable USB
+   cable. In Windows Device Manager, note the CH340 COM port.
+2. Open a serial terminal at 115200 baud and enter `help`. Confirm the
+   Launcher lists `flash firmware`. Close the terminal afterward.
+3. In the repository folder, install the host tools:
+
+       py -m pip install -U platformio esptool pyserial
+
+4. Build CYD-OS:
+
+       pio run -e cyd_2432s024r
+
+5. Download Launcher's `tools/serial_flasher.py` from
+   https://raw.githubusercontent.com/bmorcelli/Launcher/main/tools/serial_flasher.py
+   and save it in this repository folder.
+6. Flash CYD-OS as a new app slot (replace COM4 with your port):
+
+       py serial_flasher.py -f .pio/build/cyd_2432s024r/firmware.bin -p COM4 -n CYD-OS
+
+7. Wait for the tool to report success. Launcher will reboot into CYD-OS.
+   To update that same installed CYD-OS slot later, add `--overwrite` to the
+   command in step 6.
+
+**Do not** use `esptool write-flash`, `erase-flash`, or PlatformIO's
+`upload` target for this Launcher-preserving procedure. Do not send the
+firmware to address `0x0`, and do not flash a partition table or bootloader.
+If your Launcher does not show `flash firmware` in `help`, stop here: this
+serial-flasher method is not supported by that installed Launcher version.
+Use its own app-install method instead; never guess a flash offset.
 
 ## Current runtime scope
 
