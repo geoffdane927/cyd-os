@@ -1,23 +1,22 @@
-; FRUIT SLICE - three-item swipe groups
-; Swipe through large fruit to score. Missing any item costs one life.
-; A bomb appears in some groups; slicing it ends the game immediately.
-; A cyan line shows the current swipe. Hold top-left to exit.
-
+; FRUIT SLICE - random waves of 1, 2 or 3 items
+; Swipe across large fruit. Cyan line shows the swipe.
+; Missed fruit costs one life; slicing a bomb ends the game.
+; Hold top-left to exit.
 clear black
 text 86 6 "FRUIT SLICE"
-text 8 26 "SWIPE THROUGH FRUIT"
+text 8 26 "SWIPE TO SLICE"
 push 3
 store 4
 push 0
 store 5
-; Objects are initialized by spawn_group. Touch history starts at zero.
 push 0
 store 21
 push 0
 store 22
-jmp spawn_group
-
-fruit_frame:
+push 0
+store 23
+jmp spawn
+frame:
 push 0
 push 48
 push 320
@@ -51,9 +50,26 @@ store 3
 store 2
 store 1
 store 0
-; Visible swipe trail
+; Keep the previous point only across continuous contact.
 load 2
-jz no_trail
+jz finger_up
+load 23
+jz finger_start
+jmp finger_ready
+finger_start:
+load 0
+store 21
+load 1
+store 22
+push 1
+store 23
+jmp finger_ready
+finger_up:
+push 0
+store 23
+finger_ready:
+load 2
+jz no_line
 load 21
 load 22
 load 0
@@ -65,11 +81,11 @@ load 1
 push 5
 push white
 circle
-no_trail:
+no_line:
 
-; Object 1
+; Fruit A
 load 10
-jz object2
+jz fruit_b
 load 7
 load 8
 add
@@ -79,146 +95,168 @@ push 1
 add
 store 8
 load 2
-jz object1_miss
+jz miss_a
+; Current point
+load 0
+load 6
+sub
+dup
+push 0
+lt
+jz ax1
+push 0
+sub
+ax1:
+push 38
+lt
+jz prev_a
+load 1
+load 7
+sub
+dup
+push 0
+lt
+jz ay1
+push 0
+sub
+ay1:
+push 38
+lt
+jz prev_a
+jmp hit_a
+prev_a:
+load 21
+load 6
+sub
+dup
+push 0
+lt
+jz ax2
+push 0
+sub
+ax2:
+push 38
+lt
+jz mid_a
+load 22
+load 7
+sub
+dup
+push 0
+lt
+jz ay2
+push 0
+sub
+ay2:
+push 38
+lt
+jz mid_a
+jmp hit_a
+mid_a:
 load 21
 load 0
-lt
-jz object1_x_reverse
-load 6
-load 21
-push 24
-sub
-lt
-jz object1_x_lower_ok
-jmp object1_miss
-object1_x_lower_ok:
-load 6
-load 0
-push 24
 add
-gt
-jz object1_y_test
-jmp object1_miss
-object1_x_reverse:
-load 6
-load 0
-push 24
-sub
-lt
-jz object1_x_upper_ok
-jmp object1_miss
-object1_x_upper_ok:
-load 6
-load 21
-push 24
-add
-gt
-jz object1_y_test
-jmp object1_miss
-object1_y_test:
+push 2
+div
+store 25
 load 22
 load 1
-lt
-jz object1_y_reverse
-load 7
-load 22
-push 24
-sub
-lt
-jz object1_y_lower_ok
-jmp object1_miss
-object1_y_lower_ok:
-load 7
-load 1
-push 24
 add
-gt
-jz object1_hit
-jmp object1_miss
-object1_y_reverse:
-load 7
-load 1
-push 24
+push 2
+div
+store 26
+load 25
+load 6
 sub
+dup
+push 0
 lt
-jz object1_y_upper_ok
-jmp object1_miss
-object1_y_upper_ok:
+jz ax3
+push 0
+sub
+ax3:
+push 38
+lt
+jz miss_a
+load 26
 load 7
-load 22
-push 24
-add
-gt
-jz object1_hit
-jmp object1_miss
-object1_hit:
+sub
+dup
+push 0
+lt
+jz ay3
+push 0
+sub
+ay3:
+push 38
+lt
+jz miss_a
+hit_a:
 load 9
 push 1
 eq
-jz object1_fruit
-push 0
-store 4
+jz score_a
 jmp game_over
-object1_fruit:
+score_a:
 load 5
 push 1
 add
 store 5
 push 0
 store 10
-jmp object2
-object1_miss:
+jmp fruit_b
+miss_a:
 load 7
-push 244
+push 246
 gt
-jz draw_object1
+jz draw_a
 push 0
 store 10
 load 4
 push 1
 sub
 store 4
-jmp object2
-draw_object1:
+jmp fruit_b
+draw_a:
 load 9
 push 1
 eq
-jz draw_fruit1
+jz draw_a_fruit
 load 6
 load 7
-push 20
+push 22
 push red
 circle
 load 6
-push 5
+push 6
 add
 load 7
-push 20
+push 22
 sub
-push 5
+push 6
 push yellow
 circle
-jmp object2
-draw_fruit1:
+jmp fruit_b
+draw_a_fruit:
 load 6
 load 7
-push 20
+push 22
 push 65000
 circle
 load 6
-push 4
+push 5
 add
 load 7
-push 5
+push 6
 sub
-push 5
+push 6
 push green
 circle
 
-; Object 2
-object2:
+; Fruit B
+fruit_b:
 load 15
-jz object3
+jz fruit_c
 load 12
 load 13
 add
@@ -228,146 +266,167 @@ push 1
 add
 store 13
 load 2
-jz object2_miss
+jz miss_b
+load 0
+load 11
+sub
+dup
+push 0
+lt
+jz bx1
+push 0
+sub
+bx1:
+push 38
+lt
+jz prev_b
+load 1
+load 12
+sub
+dup
+push 0
+lt
+jz by1
+push 0
+sub
+by1:
+push 38
+lt
+jz prev_b
+jmp hit_b
+prev_b:
+load 21
+load 11
+sub
+dup
+push 0
+lt
+jz bx2
+push 0
+sub
+bx2:
+push 38
+lt
+jz mid_b
+load 22
+load 12
+sub
+dup
+push 0
+lt
+jz by2
+push 0
+sub
+by2:
+push 38
+lt
+jz mid_b
+jmp hit_b
+mid_b:
 load 21
 load 0
-lt
-jz object2_x_reverse
-load 11
-load 21
-push 24
-sub
-lt
-jz object2_x_lower_ok
-jmp object2_miss
-object2_x_lower_ok:
-load 11
-load 0
-push 24
 add
-gt
-jz object2_y_test
-jmp object2_miss
-object2_x_reverse:
-load 11
-load 0
-push 24
-sub
-lt
-jz object2_x_upper_ok
-jmp object2_miss
-object2_x_upper_ok:
-load 11
-load 21
-push 24
-add
-gt
-jz object2_y_test
-jmp object2_miss
-object2_y_test:
+push 2
+div
+store 25
 load 22
 load 1
-lt
-jz object2_y_reverse
-load 12
-load 22
-push 24
-sub
-lt
-jz object2_y_lower_ok
-jmp object2_miss
-object2_y_lower_ok:
-load 12
-load 1
-push 24
 add
-gt
-jz object2_hit
-jmp object2_miss
-object2_y_reverse:
-load 12
-load 1
-push 24
+push 2
+div
+store 26
+load 25
+load 11
 sub
+dup
+push 0
 lt
-jz object2_y_upper_ok
-jmp object2_miss
-object2_y_upper_ok:
+jz bx3
+push 0
+sub
+bx3:
+push 38
+lt
+jz miss_b
+load 26
 load 12
-load 22
-push 24
-add
-gt
-jz object2_hit
-jmp object2_miss
-object2_hit:
+sub
+dup
+push 0
+lt
+jz by3
+push 0
+sub
+by3:
+push 38
+lt
+jz miss_b
+hit_b:
 load 14
 push 1
 eq
-jz object2_fruit
-push 0
-store 4
+jz score_b
 jmp game_over
-object2_fruit:
+score_b:
 load 5
 push 1
 add
 store 5
 push 0
 store 15
-jmp object3
-object2_miss:
+jmp fruit_c
+miss_b:
 load 12
-push 244
+push 246
 gt
-jz draw_object2
+jz draw_b
 push 0
 store 15
 load 4
 push 1
 sub
 store 4
-jmp object3
-draw_object2:
+jmp fruit_c
+draw_b:
 load 14
 push 1
 eq
-jz draw_fruit2
+jz draw_b_fruit
 load 11
 load 12
-push 20
+push 22
 push red
 circle
 load 11
-push 5
+push 6
 add
 load 12
-push 20
+push 22
 sub
-push 5
+push 6
 push yellow
 circle
-jmp object3
-draw_fruit2:
+jmp fruit_c
+draw_b_fruit:
 load 11
 load 12
-push 20
+push 22
 push 65000
 circle
 load 11
-push 4
+push 5
 add
 load 12
-push 5
+push 6
 sub
-push 5
+push 6
 push green
 circle
 
-; Object 3
-object3:
+; Fruit C
+fruit_c:
 load 20
-jz finish_objects
+jz finish
 load 17
 load 18
 add
@@ -377,174 +436,195 @@ push 1
 add
 store 18
 load 2
-jz object3_miss
+jz miss_c
+load 0
+load 16
+sub
+dup
+push 0
+lt
+jz cx1
+push 0
+sub
+cx1:
+push 38
+lt
+jz prev_c
+load 1
+load 17
+sub
+dup
+push 0
+lt
+jz cy1
+push 0
+sub
+cy1:
+push 38
+lt
+jz prev_c
+jmp hit_c
+prev_c:
+load 21
+load 16
+sub
+dup
+push 0
+lt
+jz cx2
+push 0
+sub
+cx2:
+push 38
+lt
+jz mid_c
+load 22
+load 17
+sub
+dup
+push 0
+lt
+jz cy2
+push 0
+sub
+cy2:
+push 38
+lt
+jz mid_c
+jmp hit_c
+mid_c:
 load 21
 load 0
-lt
-jz object3_x_reverse
-load 16
-load 21
-push 24
-sub
-lt
-jz object3_x_lower_ok
-jmp object3_miss
-object3_x_lower_ok:
-load 16
-load 0
-push 24
 add
-gt
-jz object3_y_test
-jmp object3_miss
-object3_x_reverse:
-load 16
-load 0
-push 24
-sub
-lt
-jz object3_x_upper_ok
-jmp object3_miss
-object3_x_upper_ok:
-load 16
-load 21
-push 24
-add
-gt
-jz object3_y_test
-jmp object3_miss
-object3_y_test:
+push 2
+div
+store 25
 load 22
 load 1
-lt
-jz object3_y_reverse
-load 17
-load 22
-push 24
-sub
-lt
-jz object3_y_lower_ok
-jmp object3_miss
-object3_y_lower_ok:
-load 17
-load 1
-push 24
 add
-gt
-jz object3_hit
-jmp object3_miss
-object3_y_reverse:
-load 17
-load 1
-push 24
+push 2
+div
+store 26
+load 25
+load 16
 sub
+dup
+push 0
 lt
-jz object3_y_upper_ok
-jmp object3_miss
-object3_y_upper_ok:
+jz cx3
+push 0
+sub
+cx3:
+push 38
+lt
+jz miss_c
+load 26
 load 17
-load 22
-push 24
-add
-gt
-jz object3_hit
-jmp object3_miss
-object3_hit:
+sub
+dup
+push 0
+lt
+jz cy3
+push 0
+sub
+cy3:
+push 38
+lt
+jz miss_c
+hit_c:
 load 19
 push 1
 eq
-jz object3_fruit
-push 0
-store 4
+jz score_c
 jmp game_over
-object3_fruit:
+score_c:
 load 5
 push 1
 add
 store 5
 push 0
 store 20
-jmp finish_objects
-object3_miss:
+jmp finish
+miss_c:
 load 17
-push 244
+push 246
 gt
-jz draw_object3
+jz draw_c
 push 0
 store 20
 load 4
 push 1
 sub
 store 4
-jmp finish_objects
-draw_object3:
+jmp finish
+draw_c:
 load 19
 push 1
 eq
-jz draw_fruit3
+jz draw_c_fruit
 load 16
 load 17
-push 20
+push 22
 push red
 circle
 load 16
-push 5
+push 6
 add
 load 17
-push 20
+push 22
 sub
-push 5
+push 6
 push yellow
 circle
-jmp finish_objects
-draw_fruit3:
+jmp finish
+draw_c_fruit:
 load 16
 load 17
-push 20
+push 22
 push 65000
 circle
 load 16
-push 4
+push 5
 add
 load 17
-push 5
+push 6
 sub
-push 5
+push 6
 push green
 circle
 
-finish_objects:
+finish:
+load 2
+jz release
 load 0
 store 21
 load 1
 store 22
+jmp life_check
+release:
+push 0
+store 23
+life_check:
+load 4
+push 0
+gt
+jz game_over
 load 10
 load 15
 add
 load 20
 add
-jz group_finished
-load 4
-push 0
-gt
-jz game_over
+jz spawn
 wait 25
-jmp fruit_frame
+jmp frame
 
-group_finished:
-load 4
-push 0
-gt
-jz game_over
-jmp spawn_group
-
-spawn_group:
-; Always spawn one fruit; randomly add a second and/or third.
+spawn:
+; Each wave starts with one fruit. Independent random chances add B and C.
 push 60
 store 6
 push 226
 store 7
-push -12
+push -8
 store 8
 push 0
 store 9
@@ -554,7 +634,7 @@ push 160
 store 11
 push 226
 store 12
-push -14
+push -9
 store 13
 push 0
 store 14
@@ -564,40 +644,52 @@ push 260
 store 16
 push 226
 store 17
-push -11
+push -7
 store 18
 push 0
 store 19
 push 0
 store 20
 random 3
-jz spawn_one
+jz single
 push 1
 store 15
 random 2
-jz spawn_two
+jz wave_ready
 push 1
 store 20
-spawn_two:
-; In two/three-item rounds, sometimes turn the second item into a bomb.
-random 4
-jz spawn_bomb_second
-jmp spawn_ready
-spawn_one:
-; Single-item rounds can also contain a bomb.
+wave_ready:
+; Randomly place a bomb among active objects.
 random 5
-jz spawn_bomb_first
-jmp spawn_ready
-spawn_bomb_second:
-push 1
-store 14
-jmp spawn_ready
-spawn_bomb_first:
+jz bomb_a
+random 3
+jz bomb_b
+random 3
+jz bomb_c
+wait 25
+jmp frame
+bomb_a:
 push 1
 store 9
-spawn_ready:
 wait 25
-jmp fruit_frame
+jmp frame
+bomb_b:
+push 1
+store 14
+wait 25
+jmp frame
+bomb_c:
+load 20
+jz bomb_b
+push 1
+store 19
+wait 25
+jmp frame
+single:
+random 7
+jz bomb_a
+wait 25
+jmp frame
 
 game_over:
 clear black
