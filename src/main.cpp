@@ -330,16 +330,26 @@ static int handwritingBuildCandidates(const String&raw){
  char input[25]={0};int inputLen=min((int)raw.length(),24);
  for(int i=0;i<inputLen;i++){char c=raw[i];input[i]=(c>='A'&&c<='Z')?(char)(c+32):c;}
  int scores[3]={INT_MAX,INT_MAX,INT_MAX};
+ // Accept common frequency-list formats: "word", "word 1234", "1234 word",
+ // comma/tab-separated files, and UTF-8 BOMs. Use the first alphabetic token.
  while(f.available()){
-  char candidate[25]={0};int len=0;bool valid=true,overflow=false;
+  char line[128]={0};int n=0;
   while(f.available()){
    int v=f.read();if(v=='\\n')break;if(v=='\\r')continue;
-   if(v==' '||v=='\\t')continue;
-   char c=(char)v;if(c>='A'&&c<='Z')c=(char)(c+32);
-   if(c<'a'||c>'z'){valid=false;continue;}
-   if(len<24)candidate[len++]=c;else overflow=true;
+   if(n<(int)sizeof(line)-1)line[n++]=(char)v;
   }
-  if(!valid||overflow||len==0)continue;
+  int pos=0;
+  if(n>=3&&(uint8_t)line[0]==0xEF&&(uint8_t)line[1]==0xBB&&(uint8_t)line[2]==0xBF)pos=3;
+  char candidate[25]={0};int len=0;bool tokenStarted=false;
+  for(int j=pos;j<=n;j++){
+   char c=j<n?line[j]:' ';
+   bool alpha=(c>='A'&&c<='Z')||(c>='a'&&c<='z');
+   if(alpha){
+    if(len<24){candidate[len++]=(c>='A'&&c<='Z')?(char)(c+32):c;tokenStarted=true;}
+    else {len=0;tokenStarted=false;break;}
+   }else if(tokenStarted)break;
+  }
+  if(!tokenStarted||len==0)continue;
   bool duplicate=false;for(int k=0;k<handwritingCandidateCount;k++)if(handwritingCandidates[k]==candidate)duplicate=true;
   if(duplicate)continue;
   uint8_t previous[25],current[25];
@@ -364,7 +374,6 @@ static int handwritingBuildCandidates(const String&raw){
  if(handwritingCandidateCount==0&&raw.length()){handwritingCandidates[0]=raw;handwritingCandidateCount=1;}
  return handwritingCandidateCount;
 }
-
 static bool handwritingNotepadAction(int mode){
  const char*path="/DATA/NOTEPAD.TXT";
  if(!sdReady)return false;

@@ -312,6 +312,7 @@ store 1
 store 0
 load 3
 jz choose_idle
+; First row: y 58..101
 load 1
 push 58
 lt
@@ -321,33 +322,35 @@ choose_row1:
 load 1
 push 102
 lt
-jz choose_row2
+jz choose_row1_end
 push 0
 wordpick
 store 6
 jmp choose_save
-choose_row2:
+choose_row1_end:
+; Second row: y 112..155
 load 1
 push 112
 lt
-jz choose_row2_valid
+jz choose_row2
 jmp choose_idle
-choose_row2_valid:
+choose_row2:
 load 1
 push 156
 lt
-jz choose_row3
+jz choose_row2_end
 push 1
 wordpick
 store 6
 jmp choose_save
-choose_row3:
+choose_row2_end:
+; Third row: y 166..209
 load 1
 push 166
 lt
-jz choose_row3_valid
+jz choose_row3
 jmp choose_idle
-choose_row3_valid:
+choose_row3:
 load 1
 push 210
 lt
