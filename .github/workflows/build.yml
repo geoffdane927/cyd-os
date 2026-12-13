@@ -26,9 +26,9 @@ jobs:
           spec = importlib.util.spec_from_file_location("cya_pack", "tools/cya_pack.py")
           packer = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(packer)
-          legacy = packer.assemble("push 1\\nend\\n")
+          legacy = packer.assemble("push 1\nend\n")
           assert legacy[:4] == b"CYA2" and struct.unpack_from("<H", legacy, 4)[0] == 2
-          configured = packer.assemble(".speed 8000\\n.option fastdraw\\n.option uncapped\\npush 1\\nend\\n")
+          configured = packer.assemble(".speed 8000\n.option fastdraw\n.option uncapped\npush 1\nend\n")
           assert configured[:4] == b"CYA2" and struct.unpack_from("<H", configured, 4)[0] == 3
           assert struct.unpack_from("<II", configured, 28) == (8000, 3)
           PY
