@@ -10,7 +10,7 @@
 
 void app_main(void) {
 #ifndef CONFIG_ESP_CONSOLE_UART_NONE
-#if CONFIG_BLUEPAD32_USB_CONSOLE_ENABLE
+#ifndef CONFIG_BLUEPAD32_USB_CONSOLE_ENABLE
     btstack_stdio_init();
 #endif
 #endif
