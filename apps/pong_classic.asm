@@ -162,7 +162,7 @@ store 12
 left_paddle_check:
 load 11
 push 0
-gt
+lt
 jz right_paddle_check
 load 5
 push 24
@@ -205,7 +205,7 @@ store 12
 right_paddle_check:
 load 11
 push 0
-lt
+gt
 jz score_check
 load 5
 push 296
