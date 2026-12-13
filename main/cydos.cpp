@@ -84,7 +84,7 @@ static void files(){
  tft.drawCentreString(fileScroll>0?"< PREV":"",76,220,1);tft.drawCentreString(String(total?fileScroll+1:0)+"-"+String(min(total,fileScroll+4))+" / "+String(total),160,220,1);
  tft.drawCentreString(fileScroll<maxScroll?"NEXT >":"",244,220,1);
 }
-static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,4);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
+static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,2);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
 // CYA2 compact bytecode runtime. Apps are binary packages loaded from SD;
 // no app-specific code or assets are linked into the OS firmware.
 #pragma pack(push,1)
