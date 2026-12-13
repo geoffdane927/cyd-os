@@ -17,6 +17,42 @@ selection code have been removed to reduce firmware size. The Apps browser
 lists packages from /APPS and launches them from SD. Hold the top-left corner
 for about one second to return from an app.
 
+## Bluetooth gamepad support
+
+CYD-OS uses Bluepad32 4.2.2 with BTstack on the original dual-mode ESP32.
+The pinned integration template keeps Arduino Core 3.2.1 and ESP-IDF 5.4.2,
+matching the existing toolchain generation. Xbox Wireless controllers
+(models 1708 and 1914) are supported by Bluepad32.
+
+Bluetooth scanning starts automatically at boot. Open **Settings → Bluetooth
+gamepad**, then hold the controller's Pair button until its Xbox logo flashes.
+The screen reports connected controllers and can restart scanning. Pairing
+keys are retained in NVS; CYD-OS does not erase them at startup. Bluepad32's
+USB console is disabled so the existing 115200-baud CYD-OS PC file-transfer
+protocol continues to own the serial port.
+
+CYA2 apps can poll the controller with `gamepad SLOT FIELD`. Slot 0 is the
+first controller. Fields are:
+
+| Field | Value |
+|---:|---|
+| 0 | Connected (1/0) |
+| 1–4 | Left X, left Y, right X, right Y axes (-511..512) |
+| 5–6 | Throttle and brake triggers (0..1023) |
+| 7–9 | Buttons, D-pad, miscellaneous buttons bitmasks |
+| 10 | Controller battery (0..255; 0 means unknown) |
+| 11–14 | A, B, X, Y (1/0) |
+| 15–16 | LB, RB (1/0) |
+| 17–18 | Start, Select/View (1/0) |
+
+The `gamepad_test.asm` app is a small diagnostic. Build it with
+`py tools/cya_pack.py apps/gamepad_test.asm gamepad_test.cya` and transfer it
+to `/APPS/gamepad_test.cya`.
+
+Mode7 rendering, track editing, and driving physics remain ordinary SD-card
+app code. They do not require a native game engine or additional firmware
+graphics opcodes.
+
 ## CYA2 app format
 
 CYA2 is a compact, versioned bytecode package. Its 28-byte little-endian
@@ -65,6 +101,7 @@ The standard ESP32-2432S024R pinout does not expose a battery-voltage monitor to
 ## Build and install
 
     py -m pip install -U platformio
+    git submodule update --init --recursive
     pio run -e cyd_2432s024r
 
 Firmware output: .pio/build/cyd_2432s024r/firmware.bin.
@@ -107,12 +144,13 @@ Use its own app-install method instead; never guess a flash offset.
 
 ## Current runtime scope
 
-CYA2 currently supports integer arithmetic, branches, touch input, 2D drawing,
-text, timing, tone output, and random numbers. It does not yet implement
-Bluetooth A2DP, MP3 decoding, sprite/tilemap loading, floating-point math, or
-3D transforms. Those are shared-runtime features to add once the compact
-external-app foundation is verified. The original ESP32 has no GPU and no
-PSRAM should be assumed. Arbitrary native binaries cannot be executed directly
+CYA2 supports integer arithmetic, branches, touch input, 2D drawing, text,
+timing, tone output, random numbers, SD file access, and Bluetooth gamepad
+input. It does not include a built-in Mode7 renderer or 3D transform engine;
+those can be implemented in external SD-card app code. Bluetooth controller
+support is a shared runtime service, not an app embedded in firmware. The original ESP32 has no GPU and no
+PSRAM should be assumed. The Bluetooth integration uses the original ESP32's
+built-in dual-mode radio and makes no hardware or partition-table changes. Arbitrary native binaries cannot be executed directly
 from SD, so the runtime uses bounded bytecode rather than a native loader.
 
 CI and physical board testing are still required; do not assume a successful
