@@ -11,6 +11,9 @@ CONFIG_BTDM_CTRL_BLE_MAX_CONN=2
 CONFIG_BTDM_CTRL_BR_EDR_MAX_SYNC_CONN=0
 CONFIG_BTDM_CTRL_AUTO_LATENCY=y
 CONFIG_BTDM_CTRL_MODEM_SLEEP=n
+# Free IRAM for the Bluetooth host/controller; Wi-Fi remains enabled with lower throughput.
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
 
 # Bluepad32 custom platform, one gamepad slot is enough for this handheld.
 CONFIG_BLUEPAD32_PLATFORM_CUSTOM=y
