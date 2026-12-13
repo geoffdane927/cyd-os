@@ -100,26 +100,24 @@ jz miss_a
 load 0
 load 6
 sub
-dup
-push 0
-lt
-jz ax1
-push 0
+push -38
+gt
+jz prev_a
+load 0
+load 6
 sub
-ax1:
 push 38
 lt
 jz prev_a
 load 1
 load 7
 sub
-dup
-push 0
-lt
-jz ay1
-push 0
+push -38
+gt
+jz prev_a
+load 1
+load 7
 sub
-ay1:
 push 38
 lt
 jz prev_a
@@ -128,26 +126,24 @@ prev_a:
 load 21
 load 6
 sub
-dup
-push 0
-lt
-jz ax2
-push 0
+push -38
+gt
+jz mid_a
+load 21
+load 6
 sub
-ax2:
 push 38
 lt
 jz mid_a
 load 22
 load 7
 sub
-dup
-push 0
-lt
-jz ay2
-push 0
+push -38
+gt
+jz mid_a
+load 22
+load 7
 sub
-ay2:
 push 38
 lt
 jz mid_a
@@ -168,26 +164,24 @@ store 26
 load 25
 load 6
 sub
-dup
-push 0
-lt
-jz ax3
-push 0
+push -38
+gt
+jz miss_a
+load 25
+load 6
 sub
-ax3:
 push 38
 lt
 jz miss_a
 load 26
 load 7
 sub
-dup
-push 0
-lt
-jz ay3
-push 0
+push -38
+gt
+jz miss_a
+load 26
+load 7
 sub
-ay3:
 push 38
 lt
 jz miss_a
@@ -270,26 +264,24 @@ jz miss_b
 load 0
 load 11
 sub
-dup
-push 0
-lt
-jz bx1
-push 0
+push -38
+gt
+jz prev_b
+load 0
+load 11
 sub
-bx1:
 push 38
 lt
 jz prev_b
 load 1
 load 12
 sub
-dup
-push 0
-lt
-jz by1
-push 0
+push -38
+gt
+jz prev_b
+load 1
+load 12
 sub
-by1:
 push 38
 lt
 jz prev_b
@@ -298,26 +290,24 @@ prev_b:
 load 21
 load 11
 sub
-dup
-push 0
-lt
-jz bx2
-push 0
+push -38
+gt
+jz mid_b
+load 21
+load 11
 sub
-bx2:
 push 38
 lt
 jz mid_b
 load 22
 load 12
 sub
-dup
-push 0
-lt
-jz by2
-push 0
+push -38
+gt
+jz mid_b
+load 22
+load 12
 sub
-by2:
 push 38
 lt
 jz mid_b
@@ -338,26 +328,24 @@ store 26
 load 25
 load 11
 sub
-dup
-push 0
-lt
-jz bx3
-push 0
+push -38
+gt
+jz miss_b
+load 25
+load 11
 sub
-bx3:
 push 38
 lt
 jz miss_b
 load 26
 load 12
 sub
-dup
-push 0
-lt
-jz by3
-push 0
+push -38
+gt
+jz miss_b
+load 26
+load 12
 sub
-by3:
 push 38
 lt
 jz miss_b
@@ -440,26 +428,24 @@ jz miss_c
 load 0
 load 16
 sub
-dup
-push 0
-lt
-jz cx1
-push 0
+push -38
+gt
+jz prev_c
+load 0
+load 16
 sub
-cx1:
 push 38
 lt
 jz prev_c
 load 1
 load 17
 sub
-dup
-push 0
-lt
-jz cy1
-push 0
+push -38
+gt
+jz prev_c
+load 1
+load 17
 sub
-cy1:
 push 38
 lt
 jz prev_c
@@ -468,26 +454,24 @@ prev_c:
 load 21
 load 16
 sub
-dup
-push 0
-lt
-jz cx2
-push 0
+push -38
+gt
+jz mid_c
+load 21
+load 16
 sub
-cx2:
 push 38
 lt
 jz mid_c
 load 22
 load 17
 sub
-dup
-push 0
-lt
-jz cy2
-push 0
+push -38
+gt
+jz mid_c
+load 22
+load 17
 sub
-cy2:
 push 38
 lt
 jz mid_c
@@ -508,26 +492,24 @@ store 26
 load 25
 load 16
 sub
-dup
-push 0
-lt
-jz cx3
-push 0
+push -38
+gt
+jz miss_c
+load 25
+load 16
 sub
-cx3:
 push 38
 lt
 jz miss_c
 load 26
 load 17
 sub
-dup
-push 0
-lt
-jz cy3
-push 0
+push -38
+gt
+jz miss_c
+load 26
+load 17
 sub
-cy3:
 push 38
 lt
 jz miss_c
