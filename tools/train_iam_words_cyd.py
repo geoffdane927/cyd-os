@@ -33,6 +33,8 @@ class IAMWords(Dataset):
             if len(fields) < 2:
                 continue
             word_id, transcription = fields[0], fields[-1]
+            if len(fields) > 1 and fields[1].lower() == "err":
+                continue
             if not LETTERS.fullmatch(transcription):
                 continue
             pieces = word_id.split("-")

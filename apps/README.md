@@ -193,8 +193,9 @@ Connectionist Temporal Classification (CTC), with blank/a-z outputs. Train on a
 PC; the CYD loads the exported model from /DATA/HANDWRITING.WN. The model is
 about 4.5 KiB. HNN1 and HWR1 remain available as fallbacks.
 
-Download the IAM Handwriting Database word-image archive and its words.txt
-annotations from the official IAM source. Extract it so the paths look like:
+Register for the IAM Handwriting Database and download the word images (words.tgz)
+and annotations (ascii.tgz, containing words.txt) from the official dataset page:
+https://fki.tic.heia-fr.ch/databases/download-the-iam-handwriting-database. Extract it so the paths look like:
 
     iam/
       words.txt
