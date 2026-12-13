@@ -16,9 +16,9 @@ train_draw:
 clear black
 text 8 8 "LETTER TRAINING"
 text 232 8 "NOTEPAD"
-text 12 38 "Write this lowercase letter twice:"
-push 112
-push 35
+text 12 38 "WRITE:"
+push 82
+push 32
 load 4
 glyphtext
 text 232 48 "SAMPLE"
@@ -69,7 +69,7 @@ jz train_idle
 ; NOTEPAD button
 load 1
 push 30
-gt
+lt
 jz train_save_check
 load 0
 push 230
@@ -302,7 +302,7 @@ jz note_idle
 ; Return to training.
 load 1
 push 30
-gt
+lt
 jz note_add_check
 load 0
 push 230
