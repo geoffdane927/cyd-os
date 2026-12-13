@@ -23,7 +23,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 ## Build and transfer on Windows
 
 Run these commands from the repository root (replace COM4 with your CYD's port).
-Each command builds a standalone `.cya` package and copies it to the SD card.
+Each command builds a standalone `.cya` package and copies it to the SD card. Handwriting Lab is app-only on boards that already have the original handwriting operations (`inkclear` through `glyphtext`); it does not require a firmware rebuild or reflash.
 
 ```bat
 py tools\cya_pack.py apps\line_paint.asm line_paint.cya
@@ -89,4 +89,4 @@ The shared CYA2 handwriting operations are:
 
 New samples and input strokes are normalized to a centered 16x16 glyph before matching. Recognition checks small one-pixel shifts to tolerate slight alignment differences. The notepad builds words by recognizing one separately written letter at a time; it is not continuous cursive word segmentation.
 
-Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 43 common words. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. The current CYA2 runtime has no generic SD-file read instruction, so a larger dictionary requires recompiling the app with more embedded entries (not a firmware update). This is a lightweight template recognizer, not a pretrained neural network.
+Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 43 common words. Training progress is counted in app memory, so the app does not need the newer `inkcount` firmware opcode; it restarts the two-sample count when the app is relaunched. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. The current CYA2 runtime has no generic SD-file read instruction, so a larger dictionary requires recompiling the app with more embedded entries (not a firmware update). This is a lightweight template recognizer, not a pretrained neural network.
