@@ -11,7 +11,7 @@ def assemble(src):
  for raw in src.splitlines():
   line=raw.strip()
   if not line or line.startswith(";") or line.startswith("#"): continue
-  match=re.match(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\\s*(.*))?$",line)
+  match=re.match(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\s*(.*))?$",line)
   if match:
    label=match.group(1)
    if label in labels: raise ValueError("duplicate label "+label)
