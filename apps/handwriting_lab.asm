@@ -330,6 +330,10 @@ load 0
 push 230
 gt
 jz note_add_check
+load 8
+push 0
+gt
+jz note_loop
 jmp word_search_start
 note_add_check:
 load 1
