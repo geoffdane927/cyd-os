@@ -9,7 +9,7 @@
 #include <XPT2046_Touchscreen.h>
 #include <Bluepad32.h>
 
-static constexpr int TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
+static constexpr int TOUCH_IRQ=36, SD_CS=5;
 static constexpr int SD_SCK=18, SD_MISO=19, SD_MOSI=23;
 static constexpr int W=320, H=240;
 TFT_eSPI tft;
