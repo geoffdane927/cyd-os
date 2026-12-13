@@ -17,8 +17,8 @@ XPT2046_Touchscreen touch(TOUCH_CS,TOUCH_IRQ);
 SPIClass sdSPI(HSPI);
 Preferences prefs;
 static ControllerPtr gamepadSlots[BP32_MAX_GAMEPADS]={};
-static void gamepadConnected(ControllerPtr ctl){int i=ctl->index();if(i>=0&&i<BP32_MAX_GAMEPADS)gamepadSlots[i]=ctl;}
-static void gamepadDisconnected(ControllerPtr ctl){int i=ctl->index();if(i>=0&&i<BP32_MAX_GAMEPADS)gamepadSlots[i]=nullptr;}
+static void gamepadConnected(ControllerPtr ctl){for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(!gamepadSlots[i]){gamepadSlots[i]=ctl;break;}}
+static void gamepadDisconnected(ControllerPtr ctl){for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(gamepadSlots[i]==ctl){gamepadSlots[i]=nullptr;break;}}
 static void gamepadUpdate(){BP32.update();}
 struct Palette { uint16_t bg,panel,panelEdge,bar,text,muted,accent,accent2,tile,success,warning; };
 static Palette theme={0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0xFFFF,0x07E0,0xFBE0};
@@ -376,7 +376,7 @@ static void wifiSettings(){
  }
 }
 static void bluetoothSettings(){
- BP32.enableNewBluetoothConnections(true);
+ wifiGoHome=false;BP32.enableNewBluetoothConnections(true);
  auto draw=[&](){
   tft.fillScreen(theme.bg);header("Bluetooth gamepad");
   tft.setTextColor(theme.text,theme.bg);tft.drawString("Pair your Xbox controller:",8,40,2);
@@ -393,11 +393,11 @@ static void bluetoothSettings(){
   }
   if(!shown){tft.setTextColor(theme.warning,theme.bg);tft.drawString("No controller connected yet.",8,94,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Scanning for Bluetooth gamepads...",8,119,1);}
   tft.fillRoundRect(8,205,142,28,5,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString("RESCAN",79,212,2);
-  tft.fillRoundRect(170,205,142,28,5,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("HOME",241,212,2);
+  tft.fillRoundRect(170,205,142,28,5,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("BACK",241,212,2);
  };
  draw();uint32_t lastDraw=millis();
  while(true){
-  gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;return;}
+  gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;wifiGoHome=true;return;}
   if(millis()-lastDraw>500){draw();lastDraw=millis();}
   int x,y;if(getTouch(x,y)){if(y>=198&&x<160){BP32.enableNewBluetoothConnections(true);draw();lastDraw=millis();}else if(y>=198&&x>=160)return;}
   delay(8);
@@ -411,7 +411,7 @@ static void settings(){
  int connected=0;for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(gamepadSlots[i]&&gamepadSlots[i]->isConnected())connected++;
  tft.fillRoundRect(10,153,300,32,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Bluetooth gamepad",20,161,2);tft.setTextColor(connected?theme.success:theme.muted,theme.panel);tft.drawRightString(connected?"Connected":"Not connected",298,161,2);
  tft.fillRoundRect(165,199,145,31,5,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
- uint32_t st=millis();while(millis()-st<30000){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();return;}int x,y;if(getTouch(x,y)){if(y>=73&&y<108){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=113&&y<148){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=153&&y<190){bluetoothSettings();settings();return;}if(y>=199){home();return;}}delay(10);}home();
+ uint32_t st=millis();while(millis()-st<30000){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();return;}int x,y;if(getTouch(x,y)){if(y>=73&&y<108){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=113&&y<148){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=153&&y<190){bluetoothSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=199){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
