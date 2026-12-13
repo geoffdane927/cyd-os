@@ -659,6 +659,8 @@ push 1
 add
 store 5
 inkclear
+; Yield so this same touchscreen press cannot trigger Save again.
+wait 16
 load 5
 push 2
 lt
