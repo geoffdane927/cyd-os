@@ -3,6 +3,10 @@
 ; Hold the top-left corner for about one second to exit.
 
 clear white
+canvasclear white
+canvasdraw
+filemkdir "/DATA"
+drop
 
 ; Header
 push 0
@@ -12,6 +16,8 @@ push 30
 push black
 fillrect
 text 36 8 "LINE PAINT"
+text 220 8 "SAVE"
+text 270 8 "OPEN"
 
 ; Palette strip
 push 0
@@ -133,6 +139,39 @@ store 0
 ; Handle a new press on the toolbar.
 load 3
 jz held_check
+; Header buttons: save/open the drawing as a standard 320x176 BMP.
+load 1
+push 30
+lt
+jz palette_selection
+load 0
+push 210
+lt
+jz palette_selection
+load 0
+push 260
+lt
+jz save_bmp
+load 0
+push 270
+lt
+jz held_check
+bmpopen "/DATA/LINEPAINT.BMP"
+jz bmp_open_failed
+canvasdraw
+jmp held_check
+save_bmp:
+bmpsave "/DATA/LINEPAINT.BMP"
+jz bmp_save_failed
+jmp held_check
+bmp_open_failed:
+text 90 8 "OPEN FAILED"
+jmp held_check
+bmp_save_failed:
+text 90 8 "SAVE FAILED"
+jmp held_check
+
+palette_selection:
 load 1
 push 64
 lt
@@ -228,13 +267,9 @@ store 7
 jmp held_check
 
 clear_canvas:
-; Clear only the drawing area, preserving the toolbar.
-push 0
-push 64
-push 320
-push 176
-push white
-fillrect
+; Clear the off-screen drawing and redraw it below the toolbar.
+canvasclear white
+canvasdraw
 jmp held_check
 
 held_check:
@@ -257,7 +292,8 @@ load 5
 load 0
 load 1
 load 7
-line
+canvasline
+canvasdraw
 
 stroke_start:
 load 0
