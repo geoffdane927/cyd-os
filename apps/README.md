@@ -131,7 +131,7 @@ The CYA2 canvas operations are `canvasclear COLOR`, `canvasline` (five stack arg
 The optional EMNIST model replaces nearest-template matching with a small
 neural classifier for individual handwritten letters. Train it on a PC; the
 CYD only loads the exported quantized model from SD. The model is approximately
-9 KiB and uses a 256-input, 32-hidden-unit, 26-output network. It does not
+18 KiB and uses a 256-input, 64-hidden-unit, 26-output network. It does not
 require Python, NumPy, or the original dataset on the CYD.
 
 Install the PC dependency:
