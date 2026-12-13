@@ -17,7 +17,7 @@ jobs:
         with:
           path: ~/.platformio
           key: platformio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
-      - run: pip install platformio pyserial click==8.1.8 numpy
+      - run: pip install "platformio==6.1.19" pyserial click==8.1.8 numpy
       - name: Validate PC tools and package sample SD apps
         run: |
           python -m py_compile tools/cya_pack.py tools/cydos_pc.py
