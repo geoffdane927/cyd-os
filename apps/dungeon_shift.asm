@@ -345,7 +345,14 @@ add
 store 9
 
 enemy_turn:
-; slime moves one grid step toward player on each turn
+; Slime moves one tile toward the player on each turn.
+; It closes the horizontal gap first, then the vertical gap.
+load 6
+load 4
+eq
+jz move_slime_x
+jmp slime_y
+move_slime_x:
 load 6
 load 4
 lt
@@ -354,17 +361,20 @@ load 6
 push 1
 add
 store 6
-jmp slime_y
+jmp slime_contact
 slime_x_greater:
-load 6
-load 4
-gt
-jz slime_y
 load 6
 push 1
 sub
 store 6
+jmp slime_contact
 slime_y:
+load 7
+load 5
+eq
+jz move_slime_y
+jmp slime_contact
+move_slime_y:
 load 7
 load 5
 lt
@@ -375,10 +385,6 @@ add
 store 7
 jmp slime_contact
 slime_y_greater:
-load 7
-load 5
-gt
-jz slime_contact
 load 7
 push 1
 sub
