@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build compact CYA2 bytecode apps. Usage: py tools/cya_pack.py apps/hello.asm hello.cya"""
-import argparse, shlex, struct
+import argparse, re, shlex, struct
 from pathlib import Path
 OPS={"end":0,"push":1,"load":2,"store":3,"add":4,"sub":5,"mul":6,"div":7,"mod":8,"eq":9,"lt":10,"gt":11,"jmp":12,"jz":13,"dup":14,"drop":15,"clear":16,"pixel":17,"line":18,"fillrect":19,"rect":20,"circle":21,"text":22,"touch":23,"wait":24,"tone":25,"random":26,"time":27}
 INS=struct.Struct("<BBHi"); HEADER=struct.Struct("<4sHHIIIII")
@@ -11,10 +11,12 @@ def assemble(src):
  for raw in src.splitlines():
   line=raw.strip()
   if not line or line.startswith(";") or line.startswith("#"): continue
-  if ":" in line:
-   label,rest=line.split(":",1); label=label.strip()
+  match=re.match(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\\s*(.*))?$",line)
+  if match:
+   label=match.group(1)
    if label in labels: raise ValueError("duplicate label "+label)
-   labels[label]=sum(3 if row[0]=="text" else 1 for row in rows); line=rest.strip()
+   labels[label]=sum(3 if row[0]=="text" else 1 for row in rows)
+   line=(match.group(2) or "").strip()
    if not line: continue
   a=shlex.split(line); op=a.pop(0).lower()
   if op not in OPS: raise ValueError("unknown op "+op)
@@ -38,6 +40,8 @@ def assemble(src):
    code.extend(INS.pack(OPS["push"],0,0,x0)); code.extend(INS.pack(OPS["push"],0,0,y0)); code.extend(INS.pack(OPS[op],0,0,off)); continue
   elif a: raise ValueError(op+" takes no args")
   code.extend(INS.pack(OPS[op],x,y,imm))
+ if len(code)>32768: raise ValueError("code exceeds 32768-byte runtime limit")
+ if len(strings)>8192: raise ValueError("string pool exceeds 8192-byte runtime limit")
  hs=HEADER.size; so=hs+len(code)
  return HEADER.pack(b"CYA2",2,hs,hs,len(code),so,len(strings),64)+code+strings
 def main():
