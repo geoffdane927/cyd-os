@@ -195,7 +195,7 @@ push 0
 lt
 jz right_hit_test
 load 5
-push 26
+push 34
 gt
 jz left_y1
 jmp right_hit_test
@@ -322,7 +322,7 @@ push 0
 gt
 jz score_test
 load 5
-push 294
+push 286
 lt
 jz right_y1
 jmp score_test
