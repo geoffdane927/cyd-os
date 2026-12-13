@@ -7,10 +7,29 @@ INS=struct.Struct("<BBHi"); HEADER=struct.Struct("<4sHHIIIII")
 COLORS={"black":0,"white":65535,"red":63488,"green":2016,"blue":31,"yellow":65504,"cyan":2047,"magenta":63519}
 def num(s): return COLORS[s.lower()] if s.lower() in COLORS else int(s,0)
 def assemble(src):
- labels={}; rows=[]; strings=bytearray()
+ speed=1600; flags=0; configured=False; rows=[]; strings=bytearray(); source=[]
  for raw in src.splitlines():
   line=raw.strip()
   if not line or line.startswith(";") or line.startswith("#"): continue
+  if line.startswith("."):
+   if source: raise ValueError("CYA settings must appear before the first instruction")
+   parts=shlex.split(line); directive=parts[0].lower()
+   if directive==".speed":
+    if len(parts)!=2: raise ValueError(".speed requires an instruction budget (1..12000)")
+    speed=int(parts[1],0)
+    if not 1<=speed<=12000: raise ValueError("speed must be between 1 and 12000")
+   elif directive==".option":
+    if len(parts)!=2: raise ValueError(".option requires fastdraw or uncapped")
+    option=parts[1].lower()
+    if option=="fastdraw": flags|=1
+    elif option=="uncapped": flags|=2
+    else: raise ValueError("unknown option "+option)
+   else: raise ValueError("unknown CYA setting "+directive)
+   configured=True
+   continue
+  source.append(line)
+ labels={}
+ for line in source:
   match=re.match(r"^([A-Za-z_][A-Za-z0-9_]*):(?:\s*(.*))?$",line)
   if match:
    label=match.group(1)
@@ -61,6 +80,9 @@ def assemble(src):
   code.extend(INS.pack(OPS[op],x,y,imm))
  if len(code)>32768: raise ValueError("code exceeds 32768-byte runtime limit")
  if len(strings)>8192: raise ValueError("string pool exceeds 8192-byte runtime limit")
+ if configured:
+  hs=36; so=hs+len(code)
+  return struct.pack("<4sHHIIIIIII",b"CYA2",3,hs,hs,len(code),so,len(strings),64,speed,flags)+code+strings
  hs=HEADER.size; so=hs+len(code)
  return HEADER.pack(b"CYA2",2,hs,hs,len(code),so,len(strings),64)+code+strings
 def main():
