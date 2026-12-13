@@ -300,10 +300,16 @@ static int handwritingWordRecognize(){
   for(int xx=start;xx<=end;xx++)for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)xx;if(handwritingWordBits[k>>3]&(1u<<(k&7))){if(y<minY)minY=y;if(y>maxY)maxY=y;}}
   if(maxY>=minY&&end-start>=0){
    uint8_t glyph[32]={0};int bw=end-start+1,bh=maxY-minY+1;
-   for(int gy=0;gy<16;gy++)for(int gx=0;gx<16;gx++){
-    int sx=start+min(bw-1,(gx*bw)/16),sy=minY+min(bh-1,(gy*bh)/16);
-    unsigned src=(unsigned)sy*160u+(unsigned)sx;
-    if(handwritingWordBits[src>>3]&(1u<<(src&7))){unsigned dst=(unsigned)gy*16u+(unsigned)gx;glyph[dst>>3]|=(uint8_t)(1u<<(dst&7));}
+   // Preserve the character's aspect ratio, matching the EMNIST trainer and
+   // the 16x16 template normalization used by the handwriting service.
+   int tw=max(1,(bw*14)/max(bw,bh)),th=max(1,(bh*14)/max(bw,bh));
+   int ox=(16-tw)/2,oy=(16-th)/2;
+   for(int yy=minY;yy<=maxY;yy++)for(int xx=start;xx<=end;xx++){
+    unsigned src=(unsigned)yy*160u+(unsigned)xx;
+    if(handwritingWordBits[src>>3]&(1u<<(src&7))){
+     int gx=ox+((xx-start)*tw)/bw,gy=oy+((yy-minY)*th)/bh;
+     unsigned dst=(unsigned)gy*16u+(unsigned)gx;glyph[dst>>3]|=(uint8_t)(1u<<(dst&7));
+    }
    }
    int ch=handwritingMatchBits(glyph);handwritingWord+=(char)(ch>=32&&ch<=126?ch:'?');segments++;
   }
