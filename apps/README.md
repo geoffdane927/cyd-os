@@ -9,6 +9,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | Source | App | Description |
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
+| `handwriting_lab.asm` | Handwriting Lab | Teach uppercase letters and digits with touch-written samples; recognizes new writing using a shared SD-card dictionary other apps can also use. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
@@ -58,10 +59,30 @@ Assembly operations:
 `push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
 `lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
 `fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
-`random`, `time`, and `end`.
+`random`, `time`, `inkclear`, `inkmark`, `inksave`, `inkmatch`, `inkrender`, `glyphtext`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
 `fillrect/rect(x,y,width,height,color)`, and `circle(x,y,radius,color)`.
 The `touch` instruction pushes x, y, down, pressed; store these in reverse
 order into variables 0, 1, 2, 3.
+
+
+## Shared handwriting dictionary
+
+Handwriting Lab stores trained examples in `/DATA/HANDWRITING.HWR`, not inside
+its app package. The file begins with an 8-byte `HWR1` header:
+magic `HWR1`, width 16, height 16, record size 33, format version 1.
+Each record is one ASCII label byte followed by 32 bytes of 16x16, 1-bit
+bitmap data. Up to 128 samples are supported. Multiple examples per character
+are allowed.
+
+The shared CYA2 handwriting operations are:
+- `inkclear`: clear the current 16x16 input bitmap.
+- `inkmark`: add the current touch point/stroke to the bitmap (input canvas x=12..216, y=58..226).
+- `inksave`: pop an ASCII character code and append the current bitmap as a sample; pushes 1 on success or 0 on failure.
+- `inkmatch`: push the ASCII label of the nearest stored sample, or -1 if the dictionary is empty/unavailable.
+- `inkrender`: draw the current bitmap in the standard canvas area.
+- `glyphtext`: pop character code, y, then x and draw that character at x,y.
+
+Recognition currently uses nearest-neighbor Hamming distance between fixed 16x16 bitmaps. It is a teachable, lightweight recognizer rather than a pretrained neural network; writing should stay inside the on-screen canvas. Other SD apps can reuse the shared operations and dictionary without embedding their own training data.
