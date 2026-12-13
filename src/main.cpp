@@ -20,6 +20,7 @@ static Palette theme={0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0x
 bool sdReady=false, calibrated=false, fileView=false;
 String currentPath="/", toastText;
 static int fileScroll=0;
+static bool wifiGoHome=false;
 static String wifiSsid[12];static int wifiAuth[12],wifiRssi[12],wifiCount=0,wifiScroll=0;
 uint32_t toastUntil=0;
 struct Affine {float a,b,c,d,e,f;} tm;
@@ -329,12 +330,12 @@ static void wifiDraw(){
  tft.fillRect(0,213,320,27,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawCentreString(wifiScroll>0?"< PREV":"SCAN",55,220,1);tft.setTextColor(theme.warning,theme.bar);tft.drawCentreString("HOME",160,220,1);tft.setTextColor(theme.text,theme.bar);tft.drawCentreString(wifiScroll+4<wifiCount?"NEXT >":"BACK",265,220,1);
 }
 static void wifiSettings(){
- WiFi.mode(WIFI_STA);WiFi.setSleep(true);wifiScroll=0;
+ WiFi.mode(WIFI_STA);WiFi.setSleep(true);wifiScroll=0;wifiGoHome=false;
  auto scan=[&](){tft.fillScreen(theme.bg);header("Wi-Fi scan");tft.setTextColor(theme.text,theme.bg);tft.drawCentreString("Scanning nearby networks...",160,110,2);WiFi.scanDelete();int found=WiFi.scanNetworks(false,true);wifiCount=0;if(found>0){for(int i=0;i<found&&wifiCount<12;i++){String name=WiFi.SSID(i);if(!name.length())continue;wifiSsid[wifiCount]=name;wifiAuth[wifiCount]=(int)WiFi.encryptionType(i);wifiRssi[wifiCount]=WiFi.RSSI(i);wifiCount++;}}WiFi.scanDelete();wifiDraw();};
  scan();uint32_t started=millis();
  while(true){int x,y;if(!getTouch(x,y)){delay(10);continue;}started=millis();
   // A tap on the title or the always-visible HOME footer exits immediately.
-  if((y<30&&x<115)||(y>=213&&x>=105&&x<215))return;
+  if(y<30&&x<115)return;if(y>=213&&x>=105&&x<215){wifiGoHome=true;return;}
   if(y>=213){if(x<105){if(wifiScroll>0){wifiScroll=max(0,wifiScroll-4);wifiDraw();}else scan();}else if(x>=215){if(wifiScroll+4<wifiCount){wifiScroll+=4;wifiDraw();}else return;}continue;}
   if(y>=76&&y<208){int row=(y-76)/33,idx=wifiScroll+row;if(idx<0||idx>=wifiCount)continue;
    String ssid=wifiSsid[idx],password="";
@@ -351,7 +352,7 @@ static void settings(){
  tft.fillRoundRect(10,116,300,34,6,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,126,2);
  tft.fillRoundRect(10,158,300,34,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Wi-Fi",20,167,2);tft.setTextColor(WiFi.status()==WL_CONNECTED?theme.success:theme.muted,theme.panel);tft.drawRightString(WiFi.status()==WL_CONNECTED?WiFi.SSID():"Not connected",298,167,2);
  tft.fillRoundRect(165,198,145,32,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
- uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=158&&y<194){wifiSettings();settings();return;}if(y>=198){home();return;}}delay(10);}home();
+ uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=158&&y<194){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=198){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
