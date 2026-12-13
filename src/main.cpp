@@ -4,6 +4,7 @@
 #include <SD.h>
 #include <FS.h>
 #include <Preferences.h>
+#include <WiFi.h>
 #include <TFT_eSPI.h>
 #include <XPT2046_Touchscreen.h>
 
@@ -18,6 +19,8 @@ struct Palette { uint16_t bg,panel,panelEdge,bar,text,muted,accent,accent2,tile,
 static Palette theme={0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0xFFFF,0x07E0,0xFBE0};
 bool sdReady=false, calibrated=false, fileView=false;
 String currentPath="/", toastText;
+static int fileScroll=0;
+static String wifiSsid[12];static int wifiAuth[12],wifiRssi[12],wifiCount=0,wifiScroll=0;
 uint32_t toastUntil=0;
 struct Affine {float a,b,c,d,e,f;} tm;
 
@@ -51,15 +54,27 @@ static bool calibrate(){
 }
 static void loadCal(){prefs.begin("cydos",true);calibrated=prefs.getBool("cal",false);if(calibrated)tm={prefs.getFloat("a"),prefs.getFloat("b"),prefs.getFloat("c"),prefs.getFloat("d"),prefs.getFloat("e"),prefs.getFloat("f")};prefs.end();}
 static void tile(int x,int y,const char*g,const char*l,uint16_t c){tft.fillRoundRect(x,y,88,70,9,theme.tile);tft.drawRoundRect(x,y,88,70,9,theme.panelEdge);tft.fillRoundRect(x+27,y+7,34,32,7,c);tft.setTextColor(TFT_WHITE,c);tft.drawCentreString(g,x+44,y+14,2);tft.setTextColor(theme.text,theme.tile);tft.drawCentreString(l,x+44,y+47,2);}
-static void home(){fileView=false;tft.fillScreen(theme.bg);header("Personal");tft.setTextColor(theme.muted,theme.bg);tft.drawString("Your pocket computer",10,38,2);
+static void home(){fileView=false;fileScroll=0;tft.fillScreen(theme.bg);header("Personal");tft.setTextColor(theme.muted,theme.bg);tft.drawString("Your pocket computer",10,38,2);
  tile(65,92,"APP","Apps",0x780F);tile(167,92,"SET","Settings",0x7BEF);
  tft.setTextColor(theme.muted,theme.bg);tft.drawCentreString("Apps are loaded from the SD card",160,178,2);tft.drawCentreString("Transfer packages with the PC tool",160,198,1);
- tft.fillRect(0,226,320,14,theme.bar);tft.setTextColor(sdReady?theme.success:theme.warning,theme.bar);tft.drawString(sdReady?"SD READY":"NO SD CARD",8,227,1);tft.setTextColor(theme.muted,theme.bar);tft.drawRightString("USB SERIAL 115200",312,227,1);}
+ tft.fillRect(0,226,320,14,theme.bar);tft.setTextColor(sdReady?theme.success:theme.warning,theme.bar);tft.drawString(sdReady?"SD READY":"NO SD CARD",8,227,1);tft.setTextColor(theme.muted,theme.bar);tft.drawCentreString(WiFi.status()==WL_CONNECTED?"WIFI CONNECTED":"WIFI OFFLINE",166,227,1);tft.drawRightString("USB",312,227,1);}
 static void files(){
  fileView=true;tft.fillScreen(theme.bg);header(currentPath=="/APPS"?"Apps":"SD Card");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(currentPath,8,36,2);
  if(!sdReady){tft.setTextColor(TFT_ORANGE,0x0841);tft.drawString("Insert FAT32 SD card",8,80,2);return;}
  File d=SD.open(currentPath);if(!d||!d.isDirectory()){toast("Folder unavailable");home();return;}
- int y=60;File f=d.openNextFile();while(f&&y<218){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);tft.fillRoundRect(6,y,308,31,4,theme.panel);tft.setTextColor(f.isDirectory()?theme.accent2:theme.text,theme.panel);tft.drawString((f.isDirectory()?"[DIR] ":"      ")+n,12,y+8,2);if(!f.isDirectory()){tft.setTextColor(theme.muted,theme.panel);tft.drawRightString(String((unsigned long)f.size())+" B",306,y+9,1);}y+=35;f.close();f=d.openNextFile();}f.close();d.close();tft.fillRect(0,224,320,16,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString("Tap item  |  Home",8,226,1);
+ int total=0;File f=d.openNextFile();while(f){total++;f.close();f=d.openNextFile();}d.close();
+ int maxScroll=max(0,total-4);if(fileScroll>maxScroll)fileScroll=maxScroll;if(fileScroll<0)fileScroll=0;
+ d=SD.open(currentPath);if(!d||!d.isDirectory())return;f=d.openNextFile();int index=0,visible=0;
+ while(f&&visible<4){if(index++<fileScroll){f.close();f=d.openNextFile();continue;}
+  String n=f.name();bool isDir=f.isDirectory();unsigned long size=f.size();f.close();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);
+  int y=57+visible*38;tft.fillRoundRect(6,y,308,33,4,theme.panel);tft.setTextColor(isDir?theme.accent2:theme.text,theme.panel);
+  String label=(isDir?"[DIR] ":"")+n;if(label.length()>24)label=label.substring(0,23)+"…";tft.drawString(label,12,y+9,2);
+  if(!isDir){tft.setTextColor(theme.muted,theme.panel);tft.drawRightString(String(size)+" B",306,y+10,1);}visible++;f=d.openNextFile();
+ }
+ if(f)f.close();d.close();
+ tft.fillRect(0,213,320,27,theme.bar);tft.setTextColor(theme.text,theme.bar);
+ tft.drawCentreString(fileScroll>0?"< PREV":"",76,220,1);tft.drawCentreString(String(total?fileScroll+1:0)+"-"+String(min(total,fileScroll+4))+" / "+String(total),160,220,1);
+ tft.drawCentreString(fileScroll<maxScroll?"NEXT >":"",244,220,1);
 }
 static void appScreen(const String&n,const String&body,const String&btn){tft.fillScreen(theme.bg);header("SD App");tft.setTextColor(theme.accent2,theme.bg);tft.drawString(n,12,48,4);tft.setTextColor(theme.text,theme.bg);tft.drawString(body,12,102,2);tft.fillRoundRect(20,164,180,44,8,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString(btn,110,178,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Tap button or elsewhere to exit",12,218,1);}
 // CYA2 compact bytecode runtime. Apps are binary packages loaded from SD;
@@ -300,20 +315,43 @@ static void runApp(const String&path){
  }
  if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}if(paintCanvas){free(paintCanvas);paintCanvas=nullptr;}noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
+static void wifiDraw(){
+ tft.fillScreen(theme.bg);header("Wi-Fi");tft.setTextColor(theme.text,theme.bg);tft.drawString(WiFi.status()==WL_CONNECTED?"Connected: "+WiFi.SSID():"Choose a network",8,36,2);
+ if(WiFi.status()==WL_CONNECTED){tft.setTextColor(theme.success,theme.bg);tft.drawString(WiFi.localIP().toString(),8,54,1);}
+ for(int i=0;i<4&&wifiScroll+i<wifiCount;i++){int n=wifiScroll+i,y=76+i*33;tft.fillRoundRect(6,y,308,29,4,theme.panel);tft.setTextColor(theme.text,theme.panel);String name=wifiSsid[n];if(name.length()>22)name=name.substring(0,21)+"…";tft.drawString(name,12,y+8,2);tft.setTextColor(theme.muted,theme.panel);tft.drawRightString(String(wifiRssi[n])+" dBm",304,y+9,1);}
+ tft.fillRect(0,213,320,27,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawCentreString(wifiScroll>0?"< PREV":"SCAN",76,220,1);tft.drawCentreString(wifiCount?String(min(wifiCount,wifiScroll+4))+" / "+String(wifiCount):"No networks",160,220,1);tft.drawCentreString(wifiScroll+4<wifiCount?"NEXT >":"BACK",244,220,1);
+}
+static void wifiSettings(){
+ WiFi.mode(WIFI_STA);WiFi.setSleep(true);wifiScroll=0;
+ auto scan=[&](){tft.fillScreen(theme.bg);header("Wi-Fi scan");tft.setTextColor(theme.text,theme.bg);tft.drawCentreString("Scanning nearby networks...",160,110,2);WiFi.scanDelete();int found=WiFi.scanNetworks(false,true);wifiCount=0;if(found>0){for(int i=0;i<found&&wifiCount<12;i++){String name=WiFi.SSID(i);if(!name.length())continue;wifiSsid[wifiCount]=name;wifiAuth[wifiCount]=(int)WiFi.encryptionType(i);wifiRssi[wifiCount]=WiFi.RSSI(i);wifiCount++;}}WiFi.scanDelete();wifiDraw();};
+ scan();uint32_t started=millis();
+ while(millis()-started<60000){int x,y;if(!getTouch(x,y)){delay(10);continue;}started=millis();
+  if(y>=213){if(x<150){if(wifiScroll>0){wifiScroll=max(0,wifiScroll-4);wifiDraw();}else scan();}else if(x>=230){if(wifiScroll+4<wifiCount){wifiScroll+=4;wifiDraw();}else return;}else return;continue;}
+  if(y>=76&&y<208){int row=(y-76)/33,idx=wifiScroll+row;if(idx<0||idx>=wifiCount)continue;
+   String ssid=wifiSsid[idx],password="";
+   if(wifiAuth[idx]!=WIFI_AUTH_OPEN){if(sdReady&&SD.exists("/DATA/WIFI.PSK"))SD.remove("/DATA/WIFI.PSK");if(!osKeyboard("/DATA/WIFI.PSK")){wifiDraw();continue;}File pf=SD.open("/DATA/WIFI.PSK",FILE_READ);if(pf){while(pf.available()&&password.length()<120)password+=(char)pf.read();pf.close();}}
+   tft.fillScreen(theme.bg);header("Connecting");tft.setTextColor(theme.text,theme.bg);tft.drawCentreString("Connecting to "+ssid,160,92,2);WiFi.disconnect(false,false);delay(100);WiFi.begin(ssid.c_str(),password.c_str());
+   uint32_t timeout=millis();while(WiFi.status()!=WL_CONNECTED&&millis()-timeout<15000){tft.fillRect(20,125,280,22,theme.bg);tft.setTextColor(theme.muted,theme.bg);tft.drawCentreString("Please wait...",160,130,2);delay(250);}
+   if(WiFi.status()==WL_CONNECTED){prefs.begin("cydos",false);prefs.putString("wssid",ssid);prefs.putString("wpass",password);prefs.end();toast("Wi-Fi connected");}else toast("Wi-Fi connection failed");wifiDraw();
+  }
+ }
+}
 static void settings(){
- tft.fillScreen(theme.bg);header("Settings");
- tft.setTextColor(theme.text,theme.bg);tft.drawString("Appearance",12,43,2);
+ tft.fillScreen(theme.bg);header("Settings");tft.setTextColor(theme.text,theme.bg);tft.drawString("Appearance",12,43,2);
  tft.fillRoundRect(10,66,300,42,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,79,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString("Default (iOS 6)",298,79,2);
  tft.fillRoundRect(10,116,300,34,6,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,126,2);
- tft.setTextColor(theme.muted,theme.bg);tft.drawString(String("SD card: ")+(sdReady?"Ready":"Not found"),12,166,2);
- tft.fillRoundRect(165,190,145,34,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,200,2);
- uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=185){home();return;}}delay(10);}home();
+ tft.fillRoundRect(10,158,300,34,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Wi-Fi",20,167,2);tft.setTextColor(WiFi.status()==WL_CONNECTED?theme.success:theme.muted,theme.panel);tft.drawRightString(WiFi.status()==WL_CONNECTED?WiFi.SSID():"Not connected",298,167,2);
+ tft.fillRoundRect(165,198,145,32,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
+ uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=158&&y<194){wifiSettings();settings();return;}if(y>=198){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
- if(fileView){if(y<52&&x<90){if(currentPath!="/"){int k=currentPath.lastIndexOf('/');currentPath=k<=0?"/":currentPath.substring(0,k);files();}else home();return;}
-  if(y>=60&&y<220){int row=(y-60)/35;File d=SD.open(currentPath);if(!d)return;File f=d.openNextFile();for(int i=0;f&&i<row;i++){f.close();f=d.openNextFile();}if(f){String n=f.name();bool dir=f.isDirectory();f.close();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);if(dir){currentPath+=(currentPath=="/"?"":"/")+n;files();}else if(n.endsWith(".cya"))runApp(currentPath+(currentPath=="/"?"":"/")+n);else toast("Not an app package");}d.close();}return;}
- if(y>=92&&y<162){if(x<160){currentPath="/APPS";if(!sdReady||!SD.exists("/APPS"))toast("Create /APPS on SD");else files();}else settings();}
+ if(fileView){
+  if(y<52&&x<90){if(currentPath!="/"){int k=currentPath.lastIndexOf('/');currentPath=k<=0?"/":currentPath.substring(0,k);fileScroll=0;files();}else home();return;}
+  if(y>=213){File d=SD.open(currentPath);if(!d)return;int total=0;File f=d.openNextFile();while(f){total++;f.close();f=d.openNextFile();}f.close();d.close();if(x<150)fileScroll=max(0,fileScroll-4);else if(x>225)fileScroll=min(max(0,total-4),fileScroll+4);files();return;}
+  if(y>=57&&y<210){int row=(y-57)/38,target=fileScroll+row;File d=SD.open(currentPath);if(!d)return;File f=d.openNextFile();for(int i=0;f&&i<target;i++){f.close();f=d.openNextFile();}if(f){String n=f.name();bool dir=f.isDirectory();f.close();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);if(dir){currentPath+=(currentPath=="/"?"":"/")+n;fileScroll=0;files();}else if(n.endsWith(".cya"))runApp(currentPath+(currentPath=="/"?"":"/")+n);else toast("Not an app package");}if(f)f.close();d.close();}return;
+ }
+ if(y>=92&&y<162){if(x<160){currentPath="/APPS";fileScroll=0;if(!sdReady||!SD.exists("/APPS"))toast("Create /APPS on SD");else files();}else settings();}
 }
 static bool recvExact(uint8_t*b,size_t n,uint32_t timeout=30000){size_t got=0;uint32_t last=millis();while(got<n&&millis()-last<timeout){int a=Serial.available();if(a>0){size_t take=min((size_t)a,n-got);size_t r=Serial.readBytes((char*)b+got,take);got+=r;last=millis();}else delay(1);}return got==n;}
 static void reply(const String&s){Serial.println(s);}
@@ -331,6 +369,6 @@ static void serialService(){
 }
 void setup(){
  Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
- sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");home();if(!calibrated)toast("Open Setup to calibrate touch");
+ sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");WiFi.mode(WIFI_STA);WiFi.setSleep(true);prefs.begin("cydos",true);String savedSsid=prefs.getString("wssid","");String savedPass=prefs.getString("wpass","");prefs.end();if(savedSsid.length())WiFi.begin(savedSsid.c_str(),savedPass.c_str());home();if(!calibrated)toast("Open Setup to calibrate touch");
 }
 void loop(){serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
