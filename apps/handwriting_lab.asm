@@ -330,13 +330,13 @@ choose_row2:
 load 1
 push 112
 lt
-jz choose_row3
+jz choose_row2_valid
+jmp choose_idle
+choose_row2_valid:
 load 1
 push 156
 lt
-jz choose_row2_pick
-jmp choose_idle
-choose_row2_pick:
+jz choose_row3
 push 1
 wordpick
 store 6
@@ -345,13 +345,13 @@ choose_row3:
 load 1
 push 166
 lt
-jz choose_idle
+jz choose_row3_valid
+jmp choose_idle
+choose_row3_valid:
 load 1
 push 210
 lt
-jz choose_row3_pick
-jmp choose_idle
-choose_row3_pick:
+jz choose_idle
 push 2
 wordpick
 store 6
