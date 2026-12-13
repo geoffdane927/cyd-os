@@ -30,7 +30,7 @@ def assemble(src):
   elif op=="gamepad":
    if len(a)!=2: raise ValueError("gamepad syntax: gamepad SLOT FIELD")
    x,y=num(a[0]),num(a[1])
-   if not 0<=x<4: raise ValueError("gamepad slot must be 0..3")
+   if x!=0: raise ValueError("this CYD-OS build supports gamepad slot 0 only")
    if not 0<=y<=18: raise ValueError("gamepad field must be 0..18")
   elif op in ("load","store"):
    if len(a)!=1: raise ValueError(op+" needs variable index")
