@@ -10,7 +10,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
 | `file_demo.asm` | SD File Demo | Creates a text file on the SD card, writes four bytes, reopens it, and draws the bytes back on screen. |
-| `handwriting_lab.asm` | Handwriting Lab | Sequential lowercase tutor (two samples per letter) plus a word notepad with add, closest-word lookup, space, backspace, and clear. Loads its editable, alphabetically sorted word list from `/DATA/WORDS.TXT`, creating a 43-word starter list on first launch. Uses normalized handwriting templates in the shared SD-card dictionary. |
+| `handwriting_lab.asm` | Handwriting Lab | Opens directly into the word notepad; optional letter training is available from TRAIN. Add, Delete, and Read manage saved words. It uses the frequency-ranked `/DATA/WORDS.TXT` list to correct recognized words, preserving file order so earlier (more-used) entries win ties. Uses normalized handwriting templates in `/DATA/HANDWRITING.HWR`. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
@@ -83,17 +83,21 @@ are allowed.
 
 The shared CYA2 handwriting operations are:
 - `inkclear`: clear the current 16x16 input bitmap.
-- `inkmark`: add the current touch point/stroke to the bitmap (input canvas x=12..216, y=58..226).
-- `inksave`: pop an ASCII character code and append the current bitmap as a sample; pushes 1 on success or 0 on failure.
-- `inkmatch`: push the ASCII label of the nearest stored sample, or -1 if the dictionary is empty/unavailable.
-- `inkrender`: draw the current bitmap in the standard canvas area.
-- `glyphtext`: pop character code, y, then x and draw that character at x,y.
-- `inkcount`: pop an ASCII label and push its saved sample count.
-- `inkcount`: pop an ASCII label and push the number of saved samples for it.
+- `inkmark`: add the current touch point/stroke to the bitmap.
+- `inksave`: append the current bitmap as a labeled sample.
+- `inkmatch`: return the nearest saved character sample.
+- `inkrender`: draw the current training glyph.
+- `glyphtext`: draw a training character.
 
-New samples and input strokes are normalized to a centered 16x16 glyph before matching. Recognition checks small one-pixel shifts to tolerate slight alignment differences. The notepad builds words by recognizing one separately written letter at a time; it is not continuous cursive word segmentation.
-
-Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 43 common words. Training progress is counted in app memory, so the app does not need the newer `inkcount` firmware opcode; it restarts the two-sample count when the app is relaunched. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. Handwriting Lab now loads `/DATA/WORDS.TXT` at lookup time using the generic SD file API. The first launch creates a 43-word starter file if it is missing. The file is plain text, one lowercase word per line, up to 10 characters per word; keep it alphabetically sorted so the first alphabetical word wins ties. You can edit `apps/word_dictionary.txt` on the PC and transfer it with `py tools\\cydos_pc.py --port COM4 put apps\\word_dictionary.txt /DATA/WORDS.TXT`. It is read from SD every time FIND runs, so edits take effect immediately. This is a lightweight template recognizer, not a pretrained neural network.
+The notepad recognizes separately printed letters using the saved handwriting
+samples, then looks up the resulting spelling in `/DATA/WORDS.TXT`. The file
+must contain one word per line, ordered from most-used at the top to least-used
+at the bottom. It is read from the SD card each time a word is recognized.
+Dictionary matching uses edit distance; if several words are equally close,
+the earliest line wins. The app does not alphabetize or re-sort your list.
+Keep words to 24 letters or fewer. If the file is absent or empty, the raw
+character-by-character result is shown instead. The handwriting matcher is a
+lightweight template recognizer, not a pretrained neural network.
 
 ## App file access
 
