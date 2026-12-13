@@ -146,6 +146,8 @@ static void handwritingMark(int x,int y,bool down){
 }
 static bool handwritingSave(uint8_t label){
  if(label<32||label>126||!handwritingPrepare())return false;
+ File check=SD.open(HANDWRITING_FILE,FILE_READ);if(!check)return false;
+ uint32_t records=(check.size()-8)/33;check.close();if(records>=128)return false;
  File f=SD.open(HANDWRITING_FILE,FILE_APPEND);if(!f)return false;
  bool ok=f.write(&label,1)==1&&f.write(handwritingBits,32)==32;
  f.flush();f.close();return ok;
@@ -161,7 +163,7 @@ static int32_t handwritingMatch(){
   for(int i=0;i<32;i++){uint8_t v=handwritingBits[i]^record[i];for(int b=0;b<8;b++)distance+=(v>>b)&1;}
   if(distance<best){best=distance;result=label;}
  }
- f.close();return result;
+ f.close();return best<=96?result:-1;
 }
 static void handwritingRender(){
  for(int gy=0;gy<16;gy++)for(int gx=0;gx<16;gx++){
@@ -228,7 +230,7 @@ static void runApp(const String&path){
     case CYA_INKCLEAR:memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;break;
     case CYA_INKMARK:handwritingMark(cyaVars[0],cyaVars[1],cyaVars[2]!=0);break;
     case CYA_INKSAVE:
-      if(!cyaPop(a,sp)||!cyaPush(handwritingSave((uint8_t)a)?1:0,sp,h.stackWords))running=false;break;
+      if(!cyaPop(a,sp)||!cyaPush((a>=32&&a<=126&&handwritingSave((uint8_t)a))?1:0,sp,h.stackWords))running=false;break;
     case CYA_INKMATCH:if(!cyaPush(handwritingMatch(),sp,h.stackWords))running=false;break;
     case CYA_INKRENDER:handwritingRender();break;
     case CYA_GLYPHTEXT:
