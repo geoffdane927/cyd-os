@@ -142,20 +142,24 @@ load 6
 push 202
 lt
 jz paddle_left_test
-jmp missed
+jmp brick_collision
 paddle_left_test:
 load 5
 load 4
 push 30
 sub
 lt
-jz missed
+jz paddle_right_test
+jmp missed
+paddle_right_test:
 load 5
 load 4
 push 30
 add
 gt
-jz missed
+jz paddle_bounce
+jmp missed
+paddle_bounce:
 load 8
 push 0
 sub
