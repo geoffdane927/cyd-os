@@ -72,12 +72,13 @@ enum CyaOpcode : uint8_t {
  CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
  CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
  CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
- CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34,CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44
+ CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34,CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49
 };
 static int32_t cyaStack[128],cyaVars[32];
 static File cyaAppFile;
 static bool cyaAppFileOpen=false;
 static uint32_t cyaBytesWritten=0;
+static uint16_t paintCanvas[320*176];
 static constexpr uint32_t CYA_WRITE_BUDGET=512u*1024u;
 static bool cyaPop(int32_t&v,int&sp){if(sp<=0)return false;v=cyaStack[--sp];return true;}
 static bool cyaPush(int32_t v,int&sp,int cap){if(sp>=cap)return false;cyaStack[sp++]=v;return true;}
@@ -191,6 +192,41 @@ static int handwritingDistance(const uint8_t variants[9][32],const uint8_t*b){
 static void handwritingRender(){
  for(int gy=0;gy<16;gy++){int gx=0;while(gx<16){unsigned bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7)))){gx++;continue;}int start=gx;while(gx<16){bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7))))break;gx++;}tft.fillRect(12+start*13,58+gy*10,(gx-start)*13-2,9,TFT_WHITE);}}
 }
+
+static void paintCanvasClear(uint16_t color){for(size_t i=0;i<320u*176u;i++)paintCanvas[i]=color;}
+static void paintCanvasLine(int x0,int y0,int x1,int y1,uint16_t color){
+ y0-=64;y1-=64;
+ int dx=abs(x1-x0),sx=x0<x1?1:-1,dy=-abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+ for(;;){if(x0>=0&&x0<320&&y0>=0&&y0<176)paintCanvas[(size_t)y0*320u+(size_t)x0]=color;
+  if(x0==x1&&y0==y1)break;int e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}
+ }
+}
+static uint16_t paintLE16(const uint8_t*p){return (uint16_t)p[0]|((uint16_t)p[1]<<8);}
+static uint32_t paintLE32(const uint8_t*p){return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
+static void paintPut16(uint8_t*p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
+static void paintPut32(uint8_t*p,uint32_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);p[2]=(uint8_t)(v>>16);p[3]=(uint8_t)(v>>24);}
+static bool paintBmpSave(const char*path){
+ if(!path||!safePath(String(path))||!sdReady)return false;String p(path);if(SD.exists(p)&&!SD.remove(p))return false;
+ File f=SD.open(p,FILE_WRITE);if(!f)return false;
+ uint8_t h[54]={0};h[0]='B';h[1]='M';paintPut32(h+2,54u+320u*176u*3u);paintPut32(h+10,54);paintPut32(h+14,40);paintPut32(h+18,320);paintPut32(h+22,176);paintPut16(h+26,1);paintPut16(h+28,24);paintPut32(h+34,320u*176u*3u);paintPut32(h+38,2835);paintPut32(h+42,2835);
+ bool ok=f.write(h,sizeof(h))==sizeof(h);uint8_t row[960];
+ for(int y=175;ok&&y>=0;y--){for(int x=0;x<320;x++){uint16_t c=paintCanvas[(size_t)y*320u+(size_t)x];uint8_t r=(uint8_t)(((c>>11)&31)*255/31),g=(uint8_t)(((c>>5)&63)*255/63),b=(uint8_t)((c&31)*255/31);row[x*3]=b;row[x*3+1]=g;row[x*3+2]=r;}if(f.write(row,sizeof(row))!=sizeof(row))ok=false;}
+ f.flush();f.close();if(!ok)SD.remove(p);return ok;
+}
+static bool paintBmpOpen(const char*path){
+ if(!path||!safePath(String(path))||!sdReady)return false;File f=SD.open(String(path),FILE_READ);if(!f||f.isDirectory()){if(f)f.close();return false;}
+ uint8_t h[54];bool ok=f.read(h,sizeof(h))==sizeof(h)&&h[0]=='B'&&h[1]=='M';
+ uint32_t offset=ok?paintLE32(h+10):0,dib=ok?paintLE32(h+14):0;
+ int32_t width=ok?(int32_t)paintLE32(h+18):0,height=ok?(int32_t)paintLE32(h+22):0;
+ uint16_t planes=ok?paintLE16(h+26):0,bpp=ok?paintLE16(h+28):0;uint32_t compression=ok?paintLE32(h+30):1;
+ if(!ok||dib<40||width!=320||(height!=176&&height!=-176)||planes!=1||bpp!=24||compression!=0||offset<54||(uint64_t)offset+960u*176u>f.size())ok=false;
+ uint8_t row[960];if(ok&&!f.seek(offset))ok=false;
+ for(int rowNo=0;ok&&rowNo<176;rowNo++){if(f.read(row,sizeof(row))!=sizeof(row)){ok=false;break;}int y=height>0?175-rowNo:rowNo;
+  for(int x=0;x<320;x++){uint8_t b=row[x*3],g=row[x*3+1],r=row[x*3+2];paintCanvas[(size_t)y*320u+(size_t)x]=(uint16_t)(((r>>3)<<11)|((g>>2)<<5)|(b>>3));}
+ }
+ f.close();return ok;
+}
+
 static const char* cyaPathAt(const char* strings,uint32_t size,int32_t offset){
  if(offset<0||(uint32_t)offset>=size)return nullptr;const char*p=strings+offset;size_t remain=size-(uint32_t)offset;if(!memchr(p,0,remain))return nullptr;String path(p);if(!safePath(path)||path=="/")return nullptr;return p;
 }
@@ -305,6 +341,19 @@ static void runApp(const String&path){
       bool ok=cyaAppFileOpen&&cyaAppFile;
       if(ok)cyaAppFile.flush();
       if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
+    }
+    case CYA_CANVASCLEAR:paintCanvasClear((uint16_t)in.imm);break;
+    case CYA_CANVASLINE:
+      if(!cyaPop(e,sp)||!cyaPop(d,sp)||!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
+      else paintCanvasLine(a,b,c,d,(uint16_t)e);break;
+    case CYA_CANVASDRAW:tft.pushImage(0,64,320,176,paintCanvas);break;
+    case CYA_BMPSAVE:{
+      const char*p=cyaPathAt(strings,h.stringSize,in.imm);
+      if(!cyaPush(p&&paintBmpSave(p)?1:0,sp,h.stackWords))running=false;break;
+    }
+    case CYA_BMPOPEN:{
+      const char*p=cyaPathAt(strings,h.stringSize,in.imm);
+      bool ok=p&&paintBmpOpen(p);if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
     }
     default:running=false;break;
    }
