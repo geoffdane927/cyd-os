@@ -260,28 +260,21 @@ load 10
 push 1
 add
 store 10
+push -4
+store 11
 jmp serve
 player_point:
 load 9
 push 1
 add
 store 9
+push 4
+store 11
 serve:
 push 160
 store 5
 push 120
 store 6
-load 10
-load 9
-gt
-jz serve_right
-push -4
-store 11
-jmp serve_y
-serve_right:
-push 4
-store 11
-serve_y:
 push 3
 store 12
 draw_pong:
