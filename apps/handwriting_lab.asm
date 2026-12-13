@@ -219,6 +219,9 @@ wordtext
 push 0
 notepad
 store 6
+load 6
+jz note_draw
+wordclear
 jmp note_draw
 note_no_match:
 text 62 34 "No match - train letters"
