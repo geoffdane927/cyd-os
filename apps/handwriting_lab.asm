@@ -179,13 +179,6 @@ push 40
 push blue
 fillrect
 text 246 166 "READ"
-load 7
-push 0
-gt
-jz note_release
-push 62
-push 34
-wordtext
 note_release:
 touch
 store 3
@@ -208,62 +201,51 @@ jz note_idle
 load 0
 push 230
 gt
-jz note_train_check
+jz note_add_check
 load 1
 push 32
 lt
-jz note_train_check
+jz note_add_check
 jmp train_draw
-note_train_check:
-load 0
-push 230
-gt
-jz note_add_check
-load 1
-push 52
-gt
-jz note_add_check
-load 1
-push 92
-lt
-jz note_add_check
-wordmatch
-store 7
-load 7
-push 0
-gt
-jz note_no_match
-push 62
-push 34
-wordtext
-push 0
-notepad
-store 6
-load 6
-jz note_draw
-wordclear
-jmp note_draw
-note_no_match:
-text 62 34 "No match - train letters"
-jmp note_idle
 note_add_check:
 load 0
 push 230
 gt
 jz note_delete_check
 load 1
-push 102
+push 52
 gt
 jz note_delete_check
 load 1
-push 142
+push 92
 lt
 jz note_delete_check
-push 1
-notepad
-store 6
-jmp note_draw
+wordmatch
+store 7
+load 7
+push 0
+gt
+jz note_no_match
+jmp choose_draw
+note_no_match:
+text 62 34 "No match - train letters"
+jmp note_idle
 note_delete_check:
+load 0
+push 230
+gt
+jz note_read_check
+load 1
+push 102
+gt
+jz note_read_check
+load 1
+push 142
+lt
+jz note_read_check
+wordclear
+jmp note_draw
+note_read_check:
 load 0
 push 230
 gt
@@ -277,6 +259,111 @@ push 192
 lt
 jz note_idle
 jmp read_view
+
+choose_draw:
+clear black
+text 8 8 "CHOOSE THE WORD"
+text 8 32 "Tap the best match:"
+push 8
+push 58
+push 304
+push 44
+push cyan
+rect
+push 0
+push 24
+push 72
+wordcandidate
+push 8
+push 112
+push 304
+push 44
+push cyan
+rect
+push 1
+push 24
+push 126
+wordcandidate
+push 8
+push 166
+push 304
+push 44
+push cyan
+rect
+push 2
+push 24
+push 180
+wordcandidate
+choose_release:
+touch
+store 3
+store 2
+store 1
+store 0
+load 2
+jz choose_loop
+wait 16
+jmp choose_release
+choose_loop:
+touch
+store 3
+store 2
+store 1
+store 0
+load 3
+jz choose_idle
+load 1
+push 58
+lt
+jz choose_second
+load 1
+push 102
+lt
+jz choose_first
+choose_second:
+load 1
+push 112
+lt
+jz choose_third
+load 1
+push 156
+lt
+jz choose_second_row
+load 1
+push 166
+lt
+jz choose_idle
+load 1
+push 210
+lt
+jz choose_third_row
+jmp choose_idle
+choose_first:
+push 0
+wordpick
+store 6
+jmp choose_save
+choose_second_row:
+push 1
+wordpick
+store 6
+jmp choose_save
+choose_third_row:
+push 2
+wordpick
+store 6
+jmp choose_save
+choose_idle:
+wait 16
+jmp choose_loop
+choose_save:
+load 6
+jz choose_draw
+push 0
+notepad
+store 6
+wordclear
+jmp note_draw
 note_idle:
 wordrender
 wait 16
