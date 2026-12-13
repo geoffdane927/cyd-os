@@ -70,9 +70,13 @@ struct CyaInstruction { uint8_t op,a; uint16_t b; int32_t imm; };
 #pragma pack(pop)
 enum CyaOpcode : uint8_t {
  CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
- CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
- CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
- CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34,CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,CYA_WORDCLEAR=50,CYA_WORDMARK=51,CYA_WORDRENDER=52,CYA_WORDMATCH=53,CYA_WORDTEXT=54,CYA_NOTEPAD=55,CYA_WORDCANDIDATE=56,CYA_WORDPICK=57,CYA_FASTMARK=58,CYA_FASTRENDER=59,CYA_FASTADD=60,CYA_FASTPICK=61,CYA_FASTSPACE=62,CYA_FASTBACK=63,CYA_FASTSAVE=64,CYA_FASTTEXT=65
+  CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
+  CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
+  CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,
+  CYA_RESERVED_28=28,CYA_RESERVED_29=29,CYA_RESERVED_30=30,CYA_RESERVED_31=31,CYA_RESERVED_32=32,CYA_RESERVED_33=33,CYA_RESERVED_34=34,
+  CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,
+  CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,
+  CYA_RESERVED_50=50,CYA_RESERVED_51=51,CYA_RESERVED_52=52,CYA_RESERVED_53=53,CYA_RESERVED_54=54,CYA_RESERVED_55=55,CYA_RESERVED_56=56,CYA_RESERVED_57=57,CYA_RESERVED_58=58,CYA_RESERVED_59=59,CYA_RESERVED_60=60,CYA_RESERVED_61=61,CYA_RESERVED_62=62,CYA_RESERVED_63=63,CYA_RESERVED_64=64,CYA_RESERVED_65=65,CYA_KEYBOARD=66
 };
 static int32_t cyaStack[128],cyaVars[32];
 static File cyaAppFile;
@@ -104,438 +108,31 @@ static bool cyaReadTouch(int&x,int&y,bool&down){
  x=constrain(x,0,W-1);y=constrain(y,0,H-1);return true;
 }
 
-// Shared handwriting template service. HWR1 stores 16x16 one-bit glyph records
-// (ASCII label + 32 bitmap bytes) on SD, independently of any app package.
-static uint8_t handwritingBits[32];
-static int handwritingPrevX=0,handwritingPrevY=0;
-static bool handwritingPrevDown=false;
-static const char* HANDWRITING_FILE="/DATA/HANDWRITING.HWR";
-static uint8_t handwritingWordBits[1280];
-static int handwritingWordPrevX=0,handwritingWordPrevY=0;
-static bool handwritingWordPrevDown=false;
-static String handwritingWord;
-static String handwritingFastText;
-static uint16_t notepadPage=0;
-static bool notepadReadActive=false;
-static bool handwritingPrepare(){
- if(!sdReady)return false;
- if(!SD.exists("/DATA")&&!SD.mkdir("/DATA"))return false;
- if(!SD.exists(HANDWRITING_FILE)){
-  File f=SD.open(HANDWRITING_FILE,FILE_WRITE);if(!f)return false;
-  const uint8_t h[8]={'H','W','R','1',16,16,33,1};
-  bool ok=f.write(h,8)==8;f.flush();f.close();if(!ok)return false;
- }
- File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return false;
- uint8_t h[8];bool ok=f.read(h,8)==8&&memcmp(h,"HWR1",4)==0&&h[4]==16&&h[5]==16&&h[6]==33&&h[7]==1&&f.size()>=8&&((f.size()-8)%33)==0&&(f.size()-8)/33<=512;
- f.close();return ok;
+// Shared on-screen text keyboard. Apps call: keyboard "/DATA/INPUT.TXT".
+// The selected file is the exchange buffer, so apps share one keyboard UI.
+static void keyboardKey(int x,int y,int w,int h,const String&label,uint16_t fill){
+ tft.fillRoundRect(x,y,w,h,4,fill);tft.drawRoundRect(x,y,w,h,4,TFT_WHITE);tft.setTextColor(TFT_WHITE,fill);tft.drawCentreString(label,x+w/2,y+(h-16)/2,2);}
+static void keyboardDraw(const String&value,bool shift){
+ tft.fillScreen(TFT_BLACK);tft.setTextColor(TFT_CYAN,TFT_BLACK);tft.drawString("CYD-OS KEYBOARD",8,5,2);
+ tft.fillRoundRect(7,29,306,37,4,TFT_DARKGREY);tft.drawRoundRect(7,29,306,37,4,TFT_WHITE);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);String shown=value;if(shown.length()>34)shown=shown.substring(shown.length()-34);tft.drawString(shown,13,40,2);
+ const char*r0="qwertyuiop",*r1="asdfghjkl",*r2="zxcvbnm";
+ for(int i=0;i<10;i++){String k=String(r0[i]);if(shift)k.toUpperCase();keyboardKey(7+i*31,77,29,29,k,TFT_DARKGREY);}
+ for(int i=0;i<9;i++){String k=String(r1[i]);if(shift)k.toUpperCase();keyboardKey(23+i*31,111,29,29,k,TFT_DARKGREY);}
+ keyboardKey(7,145,49,29,"SHIFT",TFT_BLUE);for(int i=0;i<7;i++){String k=String(r2[i]);if(shift)k.toUpperCase();keyboardKey(59+i*29,145,27,29,k,TFT_DARKGREY);}keyboardKey(264,145,49,29,"BKSP",TFT_RED);
+ keyboardKey(7,185,145,43,"SPACE",TFT_BLUE);keyboardKey(156,185,34,43,".",TFT_DARKGREY);keyboardKey(194,185,34,43,"-",TFT_DARKGREY);keyboardKey(232,185,39,43,"NO",TFT_RED);keyboardKey(275,185,38,43,"OK",TFT_GREEN);
 }
-static void handwritingStamp(int gx,int gy){
- if(gx<0||gx>=16||gy<0||gy>=16)return;
- unsigned bit=(unsigned)gy*16u+(unsigned)gx;
- handwritingBits[bit>>3]|=(uint8_t)(1u<<(bit&7));
+static bool osKeyboard(const char*path){
+ if(!sdReady||!path||!safePath(String(path))||String(path)=="/")return false;String target(path),value;
+ if(SD.exists(target)){File in=SD.open(target,FILE_READ);if(!in||in.isDirectory()){if(in)in.close();return false;}while(in.available()&&value.length()<120)value+=(char)in.read();in.close();}
+ bool shift=false,wasDown=false;keyboardDraw(value,shift);while(touch.touched())delay(8);
+ for(;;){int x=0,y=0;bool down=false;cyaReadTouch(x,y,down);if(down&&!wasDown){bool redraw=true;
+  if(y>=77&&y<106&&x>=7&&x<317){int i=(x-7)/31;if(i>=0&&i<10&&value.length()<120){char c="qwertyuiop"[i];value+=(char)(shift?toupper(c):c);shift=false;}}
+  else if(y>=111&&y<140&&x>=23&&x<302){int i=(x-23)/31;if(i>=0&&i<9&&value.length()<120){char c="asdfghjkl"[i];value+=(char)(shift?toupper(c):c);shift=false;}}
+  else if(y>=145&&y<174){if(x<56)shift=!shift;else if(x>=59&&x<262){int i=(x-59)/29;if(i>=0&&i<7&&value.length()<120){char c="zxcvbnm"[i];value+=(char)(shift?toupper(c):c);shift=false;}}else if(x>=264&&value.length())value.remove(value.length()-1);}
+  else if(y>=185&&y<229){if(x<153&&value.length()<120)value+=' ';else if(x>=156&&x<192&&value.length()<120)value+='.';else if(x>=194&&x<230&&value.length()<120)value+='-';else if(x>=232&&x<272)return false;else if(x>=275){if(!SD.exists("/DATA"))SD.mkdir("/DATA");if(SD.exists(target)&&!SD.remove(target))return false;File out=SD.open(target,FILE_WRITE);if(!out)return false;bool ok=out.write((const uint8_t*)value.c_str(),value.length())==value.length();out.flush();out.close();return ok;}}
+  else redraw=false;if(redraw)keyboardDraw(value,shift);
+ }wasDown=down;delay(12);}
 }
-static void handwritingMark(int x,int y,bool down){
- if(!down){handwritingPrevDown=false;return;}
- if(x<12||x>216||y<58||y>226){handwritingPrevDown=false;return;}
- int gx=(x-12)*15/204,gy=(y-58)*15/168;
- if(!handwritingPrevDown)handwritingStamp(gx,gy);
- else{
-  int x0=(handwritingPrevX-12)*15/204,y0=(handwritingPrevY-58)*15/168;
-  int dx=abs(gx-x0),sx=x0<gx?1:-1,dy=-abs(gy-y0),sy=y0<gy?1:-1,err=dx+dy;
-  for(;;){handwritingStamp(x0,y0);if(x0==gx&&y0==gy)break;int e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}
- }
- handwritingPrevX=x;handwritingPrevY=y;handwritingPrevDown=true;
-}
-static void handwritingNormalize(uint8_t bits[32]);
-static void handwritingVariants(const uint8_t*src,uint8_t out[9][32]);
-static int handwritingDistance(const uint8_t variants[9][32],const uint8_t*b);
-static uint8_t handwritingCount(uint8_t label){
- if(label<32||label>126||!handwritingPrepare())return 0;
- File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return 0;
- if(!f.seek(8)){f.close();return 0;}uint8_t found=0,l,b[32];
- while(f.available()>=33){if(f.read(&l,1)!=1||f.read(b,32)!=32)break;if(l==label&&found<255)found++;}
- f.close();return found;
-}
-static bool handwritingSave(uint8_t label){
- if(label<32||label>126||!handwritingPrepare())return false;
- handwritingNormalize(handwritingBits);
- File check=SD.open(HANDWRITING_FILE,FILE_READ);if(!check)return false;
- uint32_t records=(check.size()-8)/33;check.close();if(records>=512)return false;
- File f=SD.open(HANDWRITING_FILE,FILE_APPEND);if(!f)return false;
- bool ok=f.write(&label,1)==1&&f.write(handwritingBits,32)==32;
- f.flush();f.close();return ok;
-}
-// Optional quantized neural classifier, stored separately on the SD card.
-// HNN1 layout is generated by tools/train_emnist_cyd.py.
-#pragma pack(push,1)
-struct HandwritingNNHeader { char magic[4]; uint16_t inputs,hidden,outputs; float scale1,scale2; };
-#pragma pack(pop)
-static bool handwritingNNLoaded=false;
-static int handwritingNNState=0;
-static HandwritingNNHeader handwritingNNHeader;
-static float handwritingNNBias1[64],handwritingNNBias2[26];
-static int8_t handwritingNNWeights1[256*64],handwritingNNWeights2[64*26];
-static bool handwritingNNLoad(){
- if(handwritingNNLoaded)return true;
- if(handwritingNNState<0||!sdReady||!SD.exists("/DATA/HANDWRITING.NN"))return false;
- File f=SD.open("/DATA/HANDWRITING.NN",FILE_READ);if(!f)return false;
- bool ok=f.read((uint8_t*)&handwritingNNHeader,sizeof(handwritingNNHeader))==sizeof(handwritingNNHeader);
- ok=ok&&memcmp(handwritingNNHeader.magic,"HNN1",4)==0&&handwritingNNHeader.inputs==256&&handwritingNNHeader.hidden==64&&handwritingNNHeader.outputs==26&&handwritingNNHeader.scale1>0.0f&&handwritingNNHeader.scale2>0.0f;
- if(ok)ok=f.read((uint8_t*)handwritingNNBias1,sizeof(handwritingNNBias1))==sizeof(handwritingNNBias1);
- if(ok)ok=f.read((uint8_t*)handwritingNNBias2,sizeof(handwritingNNBias2))==sizeof(handwritingNNBias2);
- if(ok)ok=f.read((uint8_t*)handwritingNNWeights1,sizeof(handwritingNNWeights1))==sizeof(handwritingNNWeights1);
- if(ok)ok=f.read((uint8_t*)handwritingNNWeights2,sizeof(handwritingNNWeights2))==sizeof(handwritingNNWeights2);
- ok=ok&&f.available()==0;f.close();
- if(!ok){handwritingNNState=-1;return false;}
- handwritingNNLoaded=true;handwritingNNState=1;return true;
-}
-static int handwritingNNClassify(const uint8_t*source){
- if(!handwritingNNLoad())return -1;
- uint8_t query[32];memcpy(query,source,32);handwritingNormalize(query);
- float hidden[64];
- for(int h=0;h<64;h++){
-  float sum=handwritingNNBias1[h];
-  for(int i=0;i<256;i++)if(query[i>>3]&(1u<<(i&7)))sum+=(float)handwritingNNWeights1[i*64+h]*handwritingNNHeader.scale1;
-  hidden[h]=sum>0.0f?sum:0.0f;
- }
- int best=0;float bestScore=-3.4e38f;
- for(int c=0;c<26;c++){
-  float score=handwritingNNBias2[c];
-  for(int h=0;h<64;h++)score+=hidden[h]*(float)handwritingNNWeights2[h*26+c]*handwritingNNHeader.scale2;
-  if(score>bestScore){bestScore=score;best=c;}
- }
- return 'a'+best;
-}
-
-// Whole-word CTC network (HNW1), trained from word-image datasets on a PC.
-// It reads the complete 160x64 bitmap and does not segment individual letters.
-#pragma pack(push,1)
-struct HandwritingWordNNHeader { char magic[4]; uint16_t width,height,classes; };
-#pragma pack(pop)
-static bool handwritingWordNNLoaded=false;
-static int handwritingWordNNState=0;
-static HandwritingWordNNHeader handwritingWordNNHeader;
-static float wordNNTemporalW[16*8*5],wordNNTemporalB[16],wordNNOutputW[27*16],wordNNOutputB[27];
-static float wordNNTemporal[16*80];
-static bool handwritingWordNNLoad(){
- if(handwritingWordNNLoaded)return true;
- if(handwritingWordNNState<0||!sdReady||!SD.exists("/DATA/HANDWRITING.WN"))return false;
- File f=SD.open("/DATA/HANDWRITING.WN",FILE_READ);if(!f)return false;
- bool ok=f.read((uint8_t*)&handwritingWordNNHeader,sizeof(handwritingWordNNHeader))==sizeof(handwritingWordNNHeader);
- ok=ok&&memcmp(handwritingWordNNHeader.magic,"HNW1",4)==0&&handwritingWordNNHeader.width==160&&handwritingWordNNHeader.height==64&&handwritingWordNNHeader.classes==27;
- if(ok)ok=f.read((uint8_t*)wordNNTemporalW,sizeof(wordNNTemporalW))==sizeof(wordNNTemporalW);
- if(ok)ok=f.read((uint8_t*)wordNNTemporalB,sizeof(wordNNTemporalB))==sizeof(wordNNTemporalB);
- if(ok)ok=f.read((uint8_t*)wordNNOutputW,sizeof(wordNNOutputW))==sizeof(wordNNOutputW);
- if(ok)ok=f.read((uint8_t*)wordNNOutputB,sizeof(wordNNOutputB))==sizeof(wordNNOutputB);
- ok=ok&&f.available()==0;f.close();
- if(!ok){handwritingWordNNState=-1;return false;}
- handwritingWordNNLoaded=true;handwritingWordNNState=1;return true;
-}
-static bool handwritingWordNNRecognize(String&result){
- if(!handwritingWordNNLoad())return false;
- int minX=160,minY=64,maxX=-1,maxY=-1;
- for(int y=0;y<64;y++)for(int x=0;x<160;x++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
- if(maxX<minX||maxY<minY)return false;
- int bw=maxX-minX+1,bh=maxY-minY+1;
- float scale=min(156.0f/(float)bw,56.0f/(float)bh);
- int tw=max(1,(int)(bw*scale)),th=max(1,(int)(bh*scale));
- int ox=(160-tw)/2,oy=(64-th)/2;
- // The model's eight vertical features are average ink density in 8-row bands.
- // Two adjacent horizontal pixels form one of its 80 time steps.
- for(int oc=0;oc<16;oc++)for(int t=0;t<80;t++){
-  float sum=wordNNTemporalB[oc];
-  for(int ic=0;ic<8;ic++)for(int k=0;k<5;k++){
-   int ti=t+k-2;if(ti<0||ti>=80)continue;
-   float feature=0.0f;
-   for(int dx=0;dx<2;dx++)for(int dy=0;dy<8;dy++){
-    int px=ti*2+dx,py=ic*8+dy;
-    if(px<ox||px>=ox+tw||py<oy||py>=oy+th)continue;
-    int sx=minX+((px-ox)*bw)/tw,sy=minY+((py-oy)*bh)/th;
-    unsigned bit=(unsigned)sy*160u+(unsigned)sx;
-    if(handwritingWordBits[bit>>3]&(1u<<(bit&7)))feature+=1.0f/16.0f;
-   }
-   sum+=feature*wordNNTemporalW[(oc*8+ic)*5+k];
-  }
-  wordNNTemporal[oc*80+t]=sum>0.0f?sum:0.0f;
- }
- result="";int previous=0;
- for(int t=0;t<80;t++){
-  int best=0;float bestScore=-3.4e38f;
-  for(int c=0;c<27;c++){float score=wordNNOutputB[c];for(int h=0;h<16;h++)score+=wordNNTemporal[h*80+t]*wordNNOutputW[c*16+h];if(score>bestScore){bestScore=score;best=c;}}
-  if(best&&best!=previous&&result.length()<24)result+=(char)('a'+best-1);
-  previous=best;
- }
- return result.length()>0;
-}
-static int handwritingMatchBits(const uint8_t*source){
- int neural=handwritingNNClassify(source);
- if(neural>=0)return neural;
- if(!handwritingPrepare())return -1;
- uint8_t query[32],variants[9][32];memcpy(query,source,32);handwritingNormalize(query);handwritingVariants(query,variants);
- File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return -1;
- if(!f.seek(8)){f.close();return -1;}
- int best=257,result=-1;uint8_t label,record[32];
- while(f.available()>=33){
-  if(f.read(&label,1)!=1||f.read(record,32)!=32)break;
-  handwritingNormalize(record);
-  int distance=handwritingDistance(variants,record);
-  if(distance<best){best=distance;result=label;}
- }
- f.close();return best<=96?result:-1;
-}
-static int32_t handwritingMatch(){return handwritingMatchBits(handwritingBits);}
-static void handwritingNormalize(uint8_t bits[32]){
- int minX=16,minY=16,maxX=-1,maxY=-1;
- for(int y=0;y<16;y++)for(int x=0;x<16;x++){unsigned k=(unsigned)y*16u+(unsigned)x;if(bits[k>>3]&(1u<<(k&7))){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
- if(maxX<minX||maxY<minY)return;
- uint8_t src[32];memcpy(src,bits,32);memset(bits,0,32);
- int bw=maxX-minX+1,bh=maxY-minY+1;
- int tw=max(1,(bw*14)/max(bw,bh)),th=max(1,(bh*14)/max(bw,bh));
- int ox=(16-tw)/2,oy=(16-th)/2;
- for(int y=minY;y<=maxY;y++)for(int x=minX;x<=maxX;x++){unsigned k=(unsigned)y*16u+(unsigned)x;if(src[k>>3]&(1u<<(k&7))){int dx=ox+((x-minX)*tw)/bw,dy=oy+((y-minY)*th)/bh;unsigned q=(unsigned)dy*16u+(unsigned)dx;bits[q>>3]|=(uint8_t)(1u<<(q&7));}}
-}
-static void handwritingVariants(const uint8_t*src,uint8_t out[9][32]){
- int n=0;for(int sy=-1;sy<=1;sy++)for(int sx=-1;sx<=1;sx++,n++){memset(out[n],0,32);
-  for(int y=0;y<16;y++)for(int x=0;x<16;x++){unsigned k=(unsigned)y*16u+(unsigned)x;if(!(src[k>>3]&(1u<<(k&7))))continue;int dx=x+sx,dy=y+sy;if(dx>=0&&dx<16&&dy>=0&&dy<16){unsigned q=(unsigned)dy*16u+(unsigned)dx;out[n][q>>3]|=(uint8_t)(1u<<(q&7));}}
- }
-}
-static int handwritingDistance(const uint8_t variants[9][32],const uint8_t*b){
- int best=257;for(int s=0;s<9;s++){int d=0;for(int i=0;i<32;i++){d+=__builtin_popcount((unsigned)(variants[s][i]^b[i]));if(d>=best)break;}if(d<best)best=d;}return best;
-}
-static void handwritingRender(){
- for(int gy=0;gy<16;gy++){int gx=0;while(gx<16){unsigned bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7)))){gx++;continue;}int start=gx;while(gx<16){bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7))))break;gx++;}tft.fillRect(12+start*13,58+gy*10,(gx-start)*13-2,9,TFT_WHITE);}}
-}
-
-// Whole-word handwriting canvas. It is deliberately separate from the legacy
-// 16x16 training glyph buffer so existing HWR1 samples remain compatible.
-static void handwritingWordClear(){
- memset(handwritingWordBits,0,sizeof(handwritingWordBits));
- handwritingWordPrevDown=false;
-}
-static void handwritingWordStamp(int x,int y){
- if(x<0||x>=160||y<0||y>=64)return;
- unsigned bit=(unsigned)y*160u+(unsigned)x;
- handwritingWordBits[bit>>3]|=(uint8_t)(1u<<(bit&7));
-}
-static void handwritingWordMark(int x,int y,bool down){
- if(!down){handwritingWordPrevDown=false;return;}
- if(x<12||x>216||y<58||y>226){handwritingWordPrevDown=false;return;}
- int gx=(x-12)*159/204,gy=(y-58)*63/168;
- if(!handwritingWordPrevDown)handwritingWordStamp(gx,gy);
- else{
-  int x0=handwritingWordPrevX,y0=handwritingWordPrevY;
-  int dx=abs(gx-x0),sx=x0<gx?1:-1,dy=-abs(gy-y0),sy=y0<gy?1:-1,err=dx+dy;
-  for(;;){handwritingWordStamp(x0,y0);if(x0==gx&&y0==gy)break;int e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}
- }
- handwritingWordPrevX=gx;handwritingWordPrevY=gy;handwritingWordPrevDown=true;
-}
-static void handwritingWordRender(){
- for(int y=0;y<64;y++){
-  int x=0;
-  while(x<160){
-   unsigned bit=(unsigned)y*160u+(unsigned)x;
-   if(!(handwritingWordBits[bit>>3]&(1u<<(bit&7)))){x++;continue;}
-   int start=x++;
-   while(x<160){bit=(unsigned)y*160u+(unsigned)x;if(!(handwritingWordBits[bit>>3]&(1u<<(bit&7))))break;x++;}
-   int left=12+start*204/160,right=12+x*204/160;
-   int top=58+y*168/64,bottom=58+(y+1)*168/64;
-   tft.fillRect(left,top,max(1,right-left),max(1,bottom-top),TFT_WHITE);
-  }
- }
-}
-
-static int handwritingWordRecognizeLetters(){
- handwritingWord="";
- int x=0,segments=0;
- while(x<160&&handwritingWord.length()<24){
-  bool ink=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){ink=true;break;}}
-  if(!ink){x++;continue;}
-  int start=x,lastInk=x;
-  while(x<160){
-   bool col=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){col=true;break;}}
-   if(col){lastInk=x;x++;continue;}
-   int gap=x;while(gap<160){bool next=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)gap;if(handwritingWordBits[k>>3]&(1u<<(k&7))){next=true;break;}}if(next)break;gap++;}
-   if(gap-lastInk-1<=1){x=gap;continue;}
-   break;
-  }
-  int end=lastInk,minY=64,maxY=-1;
-  for(int xx=start;xx<=end;xx++)for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)xx;if(handwritingWordBits[k>>3]&(1u<<(k&7))){if(y<minY)minY=y;if(y>maxY)maxY=y;}}
-  if(maxY>=minY&&end-start>=0){
-   uint8_t glyph[32]={0};int bw=end-start+1,bh=maxY-minY+1;
-   // Preserve the character's aspect ratio, matching the EMNIST trainer and
-   // the 16x16 template normalization used by the handwriting service.
-   int tw=max(1,(bw*14)/max(bw,bh)),th=max(1,(bh*14)/max(bw,bh));
-   int ox=(16-tw)/2,oy=(16-th)/2;
-   for(int yy=minY;yy<=maxY;yy++)for(int xx=start;xx<=end;xx++){
-    unsigned src=(unsigned)yy*160u+(unsigned)xx;
-    if(handwritingWordBits[src>>3]&(1u<<(src&7))){
-     int gx=ox+((xx-start)*tw)/bw,gy=oy+((yy-minY)*th)/bh;
-     unsigned dst=(unsigned)gy*16u+(unsigned)gx;glyph[dst>>3]|=(uint8_t)(1u<<(dst&7));
-    }
-   }
-   int ch=handwritingMatchBits(glyph);handwritingWord+=(char)(ch>=32&&ch<=126?ch:'?');segments++;
-  }
-  while(x<160){bool ink=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){ink=true;break;}}if(ink)break;x++;}
- }
- if(segments>0&&handwritingWord.length()){}
- return segments?(int)handwritingWord.length():-1;
-}
-
-static int handwritingWordRecognize(){
- String wholeWord;
- if(handwritingWordNNRecognize(wholeWord)){handwritingWord=wholeWord;return (int)handwritingWord.length();}
- return handwritingWordRecognizeLetters();
-}
-
-static String handwritingCandidates[3];
-static int handwritingCandidateCount=0;
-static int handwritingBuildCandidates(const String&raw){
- for(int i=0;i<3;i++)handwritingCandidates[i]="";
- handwritingCandidateCount=0;
- const char*path="/DATA/WORDS.TXT";
- if(!sdReady||!SD.exists(path)){handwritingCandidates[0]=raw;handwritingCandidateCount=raw.length()?1:0;return handwritingCandidateCount;}
- File f=SD.open(path,FILE_READ);if(!f){handwritingCandidates[0]=raw;handwritingCandidateCount=raw.length()?1:0;return handwritingCandidateCount;}
- char input[25]={0};int inputLen=min((int)raw.length(),24),knownLetters=0;
- for(int i=0;i<inputLen;i++){char c=raw[i];input[i]=(c>='A'&&c<='Z')?(char)(c+32):c;if(input[i]>='a'&&input[i]<='z')knownLetters++;}
- if(inputLen==0||knownLetters==0){f.close();return 0;}
- int scores[3]={INT_MAX,INT_MAX,INT_MAX};
- // Accept common frequency-list formats: "word", "word 1234", "1234 word",
- // comma/tab-separated files, and UTF-8 BOMs. Use the first alphabetic token.
- while(f.available()){
-  char line[128]={0};int n=0;
-  while(f.available()){
-   int v=f.read();if(v=='\\n')break;if(v=='\\r')continue;
-   if(n<(int)sizeof(line)-1)line[n++]=(char)v;
-  }
-  int pos=0;
-  if(n>=3&&(uint8_t)line[0]==0xEF&&(uint8_t)line[1]==0xBB&&(uint8_t)line[2]==0xBF)pos=3;
-  char candidate[25]={0};int len=0;bool tokenStarted=false;
-  for(int j=pos;j<=n;j++){
-   char c=j<n?line[j]:' ';
-   bool alpha=(c>='A'&&c<='Z')||(c>='a'&&c<='z');
-   if(alpha){
-    if(len<24){candidate[len++]=(c>='A'&&c<='Z')?(char)(c+32):c;tokenStarted=true;}
-    else {len=0;tokenStarted=false;break;}
-   }else if(tokenStarted)break;
-  }
-  if(!tokenStarted||len==0)continue;
-  bool duplicate=false;for(int k=0;k<handwritingCandidateCount;k++)if(handwritingCandidates[k]==candidate)duplicate=true;
-  if(duplicate)continue;
-  uint8_t previous[25],current[25];
-  for(int j=0;j<=len;j++)previous[j]=(uint8_t)j;
-  for(int i=1;i<=inputLen;i++){
-   current[0]=(uint8_t)i;
-   for(int j=1;j<=len;j++){
-    uint8_t cost=(input[i-1]==candidate[j-1])?0:(input[i-1]=='?'?2:1);
-    uint8_t sub=(uint8_t)(previous[j-1]+cost),del=(uint8_t)(previous[j]+1),ins=(uint8_t)(current[j-1]+1);
-    current[j]=min(sub,min(del,ins));
-   }
-   memcpy(previous,current,sizeof(previous));
-  }
-  int distance=previous[len];int maxDistance=max(1,inputLen/3);if(distance>maxDistance)continue;int slot=-1;
-  for(int k=0;k<3;k++)if(distance<scores[k]){slot=k;break;}
-  if(slot<0)continue;
-  for(int k=2;k>slot;k--){scores[k]=scores[k-1];handwritingCandidates[k]=handwritingCandidates[k-1];}
-  scores[slot]=distance;handwritingCandidates[slot]=candidate;
-  if(handwritingCandidateCount<3)handwritingCandidateCount++;
- }
- f.close();
- if(handwritingCandidateCount==0&&knownLetters>0){handwritingCandidates[0]=raw;handwritingCandidateCount=1;}
- return handwritingCandidateCount;
-}
-
-static bool handwritingNotepadAction(int mode);
-static String handwritingFastToken(){int cut=handwritingFastText.lastIndexOf(' ');return cut<0?handwritingFastText:handwritingFastText.substring(cut+1);}
-static int handwritingBuildPrefixCandidates(const String&prefix){
- for(int i=0;i<3;i++)handwritingCandidates[i]="";handwritingCandidateCount=0;
- if(!prefix.length()||!sdReady||!SD.exists("/DATA/WORDS.TXT"))return 0;
- File f=SD.open("/DATA/WORDS.TXT",FILE_READ);if(!f)return 0;
- while(f.available()&&handwritingCandidateCount<3){
-  char line[128]={0};int n=0;while(f.available()){int v=f.read();if(v=='\\n')break;if(v=='\\r')continue;if(n<127)line[n++]=(char)v;}
-  int pos=(n>=3&&(uint8_t)line[0]==0xEF&&(uint8_t)line[1]==0xBB&&(uint8_t)line[2]==0xBF)?3:0;
-  char word[25]={0};int len=0;bool started=false;
-  for(int j=pos;j<=n;j++){char c=j<n?line[j]:' ';bool alpha=(c>='A'&&c<='Z')||(c>='a'&&c<='z');if(alpha){if(len<24){word[len++]=(c>='A'&&c<='Z')?(char)(c+32):c;started=true;}else{len=0;started=false;break;}}else if(started)break;}
-  if(!started||len<(int)prefix.length())continue;
-  String candidate(word);if(!candidate.startsWith(prefix))continue;
-  bool duplicate=false;for(int k=0;k<handwritingCandidateCount;k++)if(handwritingCandidates[k]==candidate)duplicate=true;
-  if(!duplicate)handwritingCandidates[handwritingCandidateCount++]=candidate;
- }
- f.close();return handwritingCandidateCount;
-}
-static bool handwritingFastAdd(){
- int recognized=handwritingWordRecognize();if(recognized!=1||handwritingWord.length()!=1)return false;
- char c=handwritingWord[0];if(c>='A'&&c<='Z')c=(char)(c+32);
- if(c<'a'||c>'z'||handwritingFastText.length()>=120)return false;
- handwritingFastText+=c;handwritingWordClear();handwritingBuildPrefixCandidates(handwritingFastToken());return true;
-}
-static bool handwritingFastPick(int index){
- if(index<0||index>=handwritingCandidateCount)return false;
- int cut=handwritingFastText.lastIndexOf(' ');
- if(cut<0)handwritingFastText="";else handwritingFastText=handwritingFastText.substring(0,cut+1);
- handwritingFastText+=handwritingCandidates[index];if(handwritingFastText.length()<120)handwritingFastText+=' ';
- for(int i=0;i<3;i++)handwritingCandidates[i]="";handwritingCandidateCount=0;return true;
-}
-static void handwritingFastSpace(){if(handwritingFastText.length()<120)handwritingFastText+=' ';for(int i=0;i<3;i++)handwritingCandidates[i]="";handwritingCandidateCount=0;}
-static void handwritingFastBack(){if(handwritingFastText.length())handwritingFastText.remove(handwritingFastText.length()-1);handwritingBuildPrefixCandidates(handwritingFastToken());}
-static bool handwritingFastSave(){handwritingFastText.trim();if(!handwritingFastText.length())return false;handwritingWord=handwritingFastText;bool ok=handwritingNotepadAction(0);if(ok){handwritingFastText="";for(int i=0;i<3;i++)handwritingCandidates[i]="";handwritingCandidateCount=0;}return ok;}
-static void handwritingFastMark(int x,int y,bool down){
- if(!down){handwritingWordPrevDown=false;return;}if(x<12||x>308||y<44||y>144){handwritingWordPrevDown=false;return;}
- int gx=(x-12)*159/296,gy=(y-44)*63/100;
- if(!handwritingWordPrevDown)handwritingWordStamp(gx,gy);else{int x0=handwritingWordPrevX,y0=handwritingWordPrevY,dx=abs(gx-x0),sx=x0<gx?1:-1,dy=-abs(gy-y0),sy=y0<gy?1:-1,err=dx+dy;for(;;){handwritingWordStamp(x0,y0);if(x0==gx&&y0==gy)break;int e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}}
- handwritingWordPrevX=gx;handwritingWordPrevY=gy;handwritingWordPrevDown=true;
-}
-static void handwritingFastRender(){
- for(int y=0;y<64;y++){int x=0;while(x<160){unsigned bit=(unsigned)y*160u+(unsigned)x;if(!(handwritingWordBits[bit>>3]&(1u<<(bit&7)))){x++;continue;}int start=x++;while(x<160){bit=(unsigned)y*160u+(unsigned)x;if(!(handwritingWordBits[bit>>3]&(1u<<(bit&7))))break;x++;}int left=12+start*296/160,right=12+x*296/160,top=44+y*100/64,bottom=44+(y+1)*100/64;tft.fillRect(left,top,max(1,right-left),max(1,bottom-top),TFT_WHITE);}}
-}
-
-static bool handwritingNotepadAction(int mode){
- const char*path="/DATA/NOTEPAD.TXT";
- if(!sdReady)return false;
- if(!SD.exists("/DATA")&&!SD.mkdir("/DATA"))return false;
- if(mode==0){
-  if(!handwritingWord.length()||handwritingWord.indexOf('?')>=0)return false;
-  File f=SD.open(path,FILE_APPEND);if(!f)return false;
-  if(f.size()+handwritingWord.length()+1>8192){f.close();return false;}
-  bool ok=f.write((const uint8_t*)handwritingWord.c_str(),handwritingWord.length())==handwritingWord.length();
-  ok=ok&&f.write((uint8_t)'\n')==1;f.flush();f.close();notepadReadActive=false;return ok;
- }
- if(mode==1){
-  if(!SD.exists(path))return false;
-  File f=SD.open(path,FILE_READ);if(!f)return false;
-  String data;while(f.available()&&data.length()<8192)data+=(char)f.read();f.close();
-  while(data.endsWith("\n")||data.endsWith("\r"))data.remove(data.length()-1);
-  int cut=data.lastIndexOf('\n');if(cut>=0)data.remove(cut);else data="";
-  if(SD.exists(path))SD.remove(path);
-  if(!data.length()){notepadReadActive=false;return true;}
-  File out=SD.open(path,FILE_WRITE);if(!out)return false;
-  bool ok=out.write((const uint8_t*)data.c_str(),data.length())==data.length();
-  if(ok)ok=out.write((uint8_t)'\n')==1;out.flush();out.close();notepadReadActive=false;return ok;
- }
- if(mode==2){
-  bool entering=!notepadReadActive;
-  if(entering){notepadPage=0;notepadReadActive=true;}
-  String data;File f=SD.open(path,FILE_READ);if(f){while(f.available()&&data.length()<8192)data+=(char)f.read();f.close();}
-  if(!entering&&cyaVars[3]&&cyaVars[0]<100&&cyaVars[1]<48){notepadReadActive=false;return true;}
-  if(!entering&&cyaVars[3]&&cyaVars[0]>=160){notepadPage++;}
-  tft.fillRect(0,36,320,204,TFT_BLACK);
-  tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString("SAVED WORDS",8,8,2);
-  tft.drawString("Tap top-left to return",8,25,1);
-  int line=0,row=0;String current;
-  for(unsigned i=0;i<=data.length();i++){
-   char c=i<data.length()?data[i]:'\n';
-   if(c=='\r')continue;
-   if(c=='\n'||current.length()>=30){
-    if(row>=(int)notepadPage*9&&row<(int)notepadPage*9+9){tft.drawString(current,8,52+line*20,2);line++;}
-    row++;current="";
-   }else current+=c;
-  }
-  int pages=max(1,(row+8)/9);if(notepadPage>=pages)notepadPage=0;
-  tft.drawString(String(notepadPage+1)+"/"+String(pages)+"  Tap right side for next page",8,222,1);
-  return false;
- }
- return false;
-}
-
 static void paintCanvasClear(uint16_t color){if(!paintCanvasEnsure())return;for(size_t i=0;i<320u*176u;i++)paintCanvas[i]=color;}
 static void paintCanvasLine(int x0,int y0,int x1,int y1,uint16_t color){
  if(!paintCanvasEnsure())return;
@@ -591,7 +188,7 @@ static void runApp(const String&path){
  bool loaded=f.seek(h.codeOffset)&&f.read(code,h.codeSize)==h.codeSize&&f.seek(h.stringOffset)&&f.read((uint8_t*)strings,h.stringSize)==h.stringSize;
  f.close();if(!loaded){free(code);free(strings);toast("App read failed");return;}strings[h.stringSize]=0;
  const uint32_t count=h.codeSize/sizeof(CyaInstruction);uint32_t pc=0,wake=0,lastFrame=millis();int sp=0;bool running=true,downPrev=false;uint32_t holdStart=0;
- memset(cyaVars,0,sizeof(cyaVars));memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;if(cyaAppFileOpen){cyaAppFile.close();cyaAppFileOpen=false;}cyaBytesWritten=0;tft.fillScreen(TFT_BLACK);
+ memset(cyaVars,0,sizeof(cyaVars));if(cyaAppFileOpen){cyaAppFile.close();cyaAppFileOpen=false;}cyaBytesWritten=0;tft.fillScreen(TFT_BLACK);
  while(running){
   int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
   if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
@@ -632,17 +229,6 @@ static void runApp(const String&path){
     case CYA_TONE:if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else if(a>0)tone(26,constrain(a,50,4000),constrain(b,0,60000));else noTone(26);break;
     case CYA_RANDOM:if(!cyaPush(in.imm>0?random(in.imm):0,sp,h.stackWords))running=false;break;
     case CYA_TIME:if(!cyaPush((int32_t)millis(),sp,h.stackWords))running=false;break;
-    case CYA_INKCLEAR:memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;break;
-    case CYA_INKMARK:handwritingMark(cyaVars[0],cyaVars[1],cyaVars[2]!=0);break;
-    case CYA_INKSAVE:
-      if(!cyaPop(a,sp)||!cyaPush((a>=32&&a<=126&&handwritingSave((uint8_t)a))?1:0,sp,h.stackWords))running=false;break;
-    case CYA_INKMATCH:if(!cyaPush(handwritingMatch(),sp,h.stackWords))running=false;break;
-    case CYA_INKRENDER:handwritingRender();break;
-    case CYA_GLYPHTEXT:
-      if(!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
-      else if(c>=32&&c<=126)tft.drawChar(a,b,(uint8_t)c,TFT_WHITE,TFT_BLACK,2);break;
-    case CYA_INKCOUNT:
-      if(!cyaPop(a,sp)||!cyaPush(handwritingCount((uint8_t)a),sp,h.stackWords))running=false;break;
     case CYA_FILEOPEN:{
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);bool ok=false;
       if(p&&in.a<=2&&sdReady){
@@ -697,37 +283,7 @@ static void runApp(const String&path){
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);
       if(!cyaPush(p&&paintBmpSave(p)?1:0,sp,h.stackWords))running=false;break;
     }
-    case CYA_WORDCLEAR:handwritingWordClear();handwritingWord="";handwritingCandidateCount=0;for(int k=0;k<3;k++)handwritingCandidates[k]="";tft.fillRect(8,54,212,166,TFT_BLACK);break;
-    case CYA_WORDMARK:handwritingWordMark(cyaVars[0],cyaVars[1],cyaVars[2]!=0);break;
-    case CYA_WORDRENDER:handwritingWordRender();break;
-    case CYA_WORDMATCH:{
-      int recognized=handwritingWordRecognize();
-      int count=recognized>0?handwritingBuildCandidates(handwritingWord):0;
-      if(!cyaPush(count,sp,h.stackWords))running=false;break;
-    }
-    case CYA_WORDCANDIDATE:{
-      if(!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
-      else if(a>=0&&a<handwritingCandidateCount){tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(handwritingCandidates[a],b,c,2);}
-      break;
-    }
-    case CYA_WORDPICK:{
-      if(!cyaPop(a,sp))running=false;
-      else {bool ok=a>=0&&a<handwritingCandidateCount;if(ok)handwritingWord=handwritingCandidates[a];if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;}
-      break;
-    }
-    case CYA_FASTMARK:handwritingFastMark(cyaVars[0],cyaVars[1],cyaVars[2]!=0);break;
-    case CYA_FASTRENDER:handwritingFastRender();break;
-    case CYA_FASTADD:if(!cyaPush(handwritingFastAdd()?1:0,sp,h.stackWords))running=false;break;
-    case CYA_FASTPICK:if(!cyaPop(a,sp)||!cyaPush(handwritingFastPick(a)?1:0,sp,h.stackWords))running=false;break;
-    case CYA_FASTSPACE:handwritingFastSpace();break;
-    case CYA_FASTBACK:handwritingFastBack();break;
-    case CYA_FASTSAVE:if(!cyaPush(handwritingFastSave()?1:0,sp,h.stackWords))running=false;break;
-    case CYA_FASTTEXT:if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else{tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(handwritingFastText,a,b,2);}break;
-    case CYA_WORDTEXT:
-      if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
-      else {tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(handwritingWord,a,b,2);}break;
-    case CYA_NOTEPAD:
-      if(!cyaPop(a,sp)||!cyaPush(handwritingNotepadAction(a)?1:0,sp,h.stackWords))running=false;break;
+    case CYA_KEYBOARD:{const char*p=cyaPathAt(strings,h.stringSize,in.imm);if(!cyaPush(p&&osKeyboard(p)?1:0,sp,h.stackWords))running=false;break;}
     case CYA_BMPOPEN:{
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);
       bool ok=p&&paintBmpOpen(p);if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
