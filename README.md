@@ -26,7 +26,7 @@ loaded from SD into bounded RAM, with a 32 KiB code limit, 8 KiB string limit,
 per frame. It is designed for small interactive programs without storing
 machine code or per-app firmware in flash.
 
-The packer and assembly examples are in tools/cya_pack.py and apps/*.asm. The CYA2 runtime also exposes a bounded SD-card file API, so apps can keep notes, saves, dictionaries, and settings in ordinary files under `/DATA` without adding app-specific code to the firmware.
+The packer and assembly examples are in tools/cya_pack.py and apps/*.asm. The CYA2 runtime exposes a bounded SD-card file API and a shared on-screen QWERTY keyboard, so apps can accept text input without embedding their own keyboard UI.
 Build and transfer a sample:
 
     py tools/cya_pack.py apps/hello.asm hello.cya
