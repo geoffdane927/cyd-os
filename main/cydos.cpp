@@ -375,13 +375,43 @@ static void wifiSettings(){
   }
  }
 }
+static void bluetoothSettings(){
+ BP32.enableNewBluetoothConnections(true);
+ auto draw=[&](){
+  tft.fillScreen(theme.bg);header("Bluetooth gamepad");
+  tft.setTextColor(theme.text,theme.bg);tft.drawString("Pair your Xbox controller:",8,40,2);
+  tft.setTextColor(theme.muted,theme.bg);tft.drawString("Hold its Pair button until it flashes.",8,62,1);
+  int shown=0;
+  for(int i=0;i<BP32_MAX_GAMEPADS;i++){
+   ControllerPtr ctl=gamepadSlots[i];
+   if(ctl&&ctl->isConnected()){
+    tft.fillRoundRect(8,88+shown*30,304,25,4,theme.panel);
+    tft.setTextColor(theme.success,theme.panel);
+    String label=String(ctl->getModelName())+" CONNECTED";
+    tft.drawString(label,14,94+shown*30,2);shown++;
+   }
+  }
+  if(!shown){tft.setTextColor(theme.warning,theme.bg);tft.drawString("No controller connected yet.",8,94,2);tft.setTextColor(theme.muted,theme.bg);tft.drawString("Scanning for Bluetooth gamepads...",8,119,1);}
+  tft.fillRoundRect(8,205,142,28,5,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString("RESCAN",79,212,2);
+  tft.fillRoundRect(170,205,142,28,5,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("HOME",241,212,2);
+ };
+ draw();uint32_t lastDraw=millis();
+ while(true){
+  gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;return;}
+  if(millis()-lastDraw>500){draw();lastDraw=millis();}
+  int x,y;if(getTouch(x,y)){if(y>=198&&x<160){BP32.enableNewBluetoothConnections(true);draw();lastDraw=millis();}else if(y>=198&&x>=160)return;}
+  delay(8);
+ }
+}
 static void settings(){
- tft.fillScreen(theme.bg);header("Settings");tft.setTextColor(theme.text,theme.bg);tft.drawString("Appearance",12,43,2);
- tft.fillRoundRect(10,66,300,42,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,79,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString("Default (iOS 6)",298,79,2);
- tft.fillRoundRect(10,116,300,34,6,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,126,2);
- tft.fillRoundRect(10,158,300,34,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Wi-Fi",20,167,2);tft.setTextColor(WiFi.status()==WL_CONNECTED?theme.success:theme.muted,theme.panel);tft.drawRightString(WiFi.status()==WL_CONNECTED?WiFi.SSID():"Not connected",298,167,2);
- tft.fillRoundRect(165,198,145,32,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
- uint32_t st=millis();while(millis()-st<30000){pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();return;}int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=158&&y<194){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=198){home();return;}}delay(10);}home();
+ tft.fillScreen(theme.bg);header("Settings");
+ tft.fillRoundRect(10,38,300,27,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,44,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString("Default (iOS 6)",298,44,2);
+ tft.fillRoundRect(10,73,300,32,5,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,81,2);
+ tft.fillRoundRect(10,113,300,32,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Wi-Fi",20,121,2);tft.setTextColor(WiFi.status()==WL_CONNECTED?theme.success:theme.muted,theme.panel);tft.drawRightString(WiFi.status()==WL_CONNECTED?WiFi.SSID():"Not connected",298,121,2);
+ int connected=0;for(int i=0;i<BP32_MAX_GAMEPADS;i++)if(gamepadSlots[i]&&gamepadSlots[i]->isConnected())connected++;
+ tft.fillRoundRect(10,153,300,32,5,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Bluetooth gamepad",20,161,2);tft.setTextColor(connected?theme.success:theme.muted,theme.panel);tft.drawRightString(connected?"Connected":"Not connected",298,161,2);
+ tft.fillRoundRect(165,199,145,31,5,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,207,2);
+ uint32_t st=millis();while(millis()-st<30000){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();return;}int x,y;if(getTouch(x,y)){if(y>=73&&y<108){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=113&&y<148){wifiSettings();if(wifiGoHome){home();return;}settings();return;}if(y>=153&&y<190){bluetoothSettings();settings();return;}if(y>=199){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
