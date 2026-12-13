@@ -1,7 +1,8 @@
 # SD-hosted applications
 
 Apps are binary CYA2 packages stored in `/APPS` on the FAT32 card. App code
-and assets are not linked into the firmware.
+and assets are not linked into the firmware. These games run inside the existing
+CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 
 ## Included apps
 
@@ -12,10 +13,14 @@ and assets are not linked into the firmware.
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
 | `dodge_drop.asm` | Dodge Drop | Drag the paddle horizontally to dodge falling blocks. |
+| `starfall_defender.asm` | Starfall Defender | Auto-firing space shooter: steer your ship, destroy two descending drones, build a score, and survive with three hull points. |
+| `breakout_deluxe.asm` | Breakout Deluxe | Paddle-and-ball brick breaker with six destructible blocks, lives, score, and progressively faster levels. |
+| `dungeon_shift.asm` | Dungeon Shift | Turn-based dungeon crawler: navigate a grid, collect a key and healing potion, evade a pursuing slime, and reach the exit. |
 
 ## Build and transfer on Windows
 
-Run these commands from the repository root (replace COM4 with your CYD's port):
+Run these commands from the repository root (replace COM4 with your CYD's port).
+Each command builds a standalone `.cya` package and copies it to the SD card.
 
 ```bat
 py tools\cya_pack.py apps\line_paint.asm line_paint.cya
@@ -26,9 +31,18 @@ py tools\cydos_pc.py --port COM4 put tap_rush.cya /APPS/tap_rush.cya
 
 py tools\cya_pack.py apps\dodge_drop.asm dodge_drop.cya
 py tools\cydos_pc.py --port COM4 put dodge_drop.cya /APPS/dodge_drop.cya
+
+py tools\cya_pack.py apps\starfall_defender.asm starfall_defender.cya
+py tools\cydos_pc.py --port COM4 put starfall_defender.cya /APPS/starfall_defender.cya
+
+py tools\cya_pack.py apps\breakout_deluxe.asm breakout_deluxe.cya
+py tools\cydos_pc.py --port COM4 put breakout_deluxe.cya /APPS/breakout_deluxe.cya
+
+py tools\cya_pack.py apps\dungeon_shift.asm dungeon_shift.cya
+py tools\cydos_pc.py --port COM4 put dungeon_shift.cya /APPS/dungeon_shift.cya
 ```
 
-Open the CYD-OS Apps browser and tap the app to launch it. Hold the top-left
+Open the CYD-OS Apps browser and tap an app to launch it. Hold the top-left
 corner of an app for about one second to return to CYD-OS.
 
 ## Package/runtime reference
@@ -46,6 +60,6 @@ Assembly operations:
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
-`fillrect/rect(x,y,width,height,color)`, and `circle(x,y,radius,color)).
+`fillrect/rect(x,y,width,height,color)`, and `circle(x,y,radius,color)`.
 The `touch` instruction pushes x, y, down, pressed; store these in reverse
 order into variables 0, 1, 2, 3.
