@@ -109,8 +109,8 @@ lt
 jz right_wall
 push 8
 store 5
-load 7
 push 0
+load 7
 sub
 store 7
 right_wall:
@@ -120,8 +120,8 @@ gt
 jz top_wall
 push 312
 store 5
-load 7
 push 0
+load 7
 sub
 store 7
 top_wall:
@@ -131,8 +131,8 @@ lt
 jz paddle_check
 push 52
 store 6
-load 8
 push 0
+load 8
 sub
 store 8
 
@@ -160,8 +160,8 @@ gt
 jz paddle_bounce
 jmp missed
 paddle_bounce:
-load 8
 push 0
+load 8
 sub
 store 8
 ; steer according to which side of paddle center was hit
@@ -330,8 +330,8 @@ load 16
 push 10
 add
 store 16
-load 8
 push 0
+load 8
 sub
 store 8
 
