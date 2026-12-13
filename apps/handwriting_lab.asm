@@ -214,7 +214,7 @@ load 8
 push 1
 gt
 jz nw2
-push 32
+push 22
 push 32
 load 17
 glyphtext
@@ -223,7 +223,7 @@ load 8
 push 2
 gt
 jz nw3
-push 56
+push 36
 push 32
 load 18
 glyphtext
@@ -232,7 +232,7 @@ load 8
 push 3
 gt
 jz nw4
-push 80
+push 50
 push 32
 load 19
 glyphtext
@@ -241,7 +241,7 @@ load 8
 push 4
 gt
 jz nw5
-push 104
+push 64
 push 32
 load 20
 glyphtext
@@ -250,7 +250,7 @@ load 8
 push 5
 gt
 jz nw6
-push 128
+push 78
 push 32
 load 21
 glyphtext
@@ -259,7 +259,7 @@ load 8
 push 6
 gt
 jz nw7
-push 152
+push 92
 push 32
 load 22
 glyphtext
@@ -268,7 +268,7 @@ load 8
 push 7
 gt
 jz nw8
-push 176
+push 106
 push 32
 load 23
 glyphtext
@@ -277,7 +277,7 @@ load 8
 push 8
 gt
 jz nw9
-push 200
+push 120
 push 32
 load 24
 glyphtext
@@ -286,7 +286,7 @@ load 8
 push 9
 gt
 jz note_loop
-push 224
+push 134
 push 32
 load 25
 glyphtext
