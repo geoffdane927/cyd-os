@@ -114,7 +114,7 @@ static void keyboardKey(int x,int y,int w,int h,const String&label,uint16_t fill
  tft.fillRoundRect(x,y,w,h,4,fill);tft.drawRoundRect(x,y,w,h,4,TFT_WHITE);tft.setTextColor(TFT_WHITE,fill);tft.drawCentreString(label,x+w/2,y+(h-16)/2,2);}
 static void keyboardDraw(const String&value,bool shift){
  tft.fillScreen(TFT_BLACK);tft.setTextColor(TFT_CYAN,TFT_BLACK);tft.drawString("CYD-OS KEYBOARD",8,5,2);
- tft.fillRoundRect(7,29,306,37,4,TFT_DARKGREY);tft.drawRoundRect(7,29,306,37,4,TFT_WHITE);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);String shown=value;if(shown.length()>34)shown=shown.substring(shown.length()-34);tft.drawString(shown,13,40,2);
+ tft.fillRoundRect(7,29,306,37,4,TFT_DARKGREY);tft.drawRoundRect(7,29,306,37,4,TFT_WHITE);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);String shown=value;if(shown.length()>24)shown=shown.substring(shown.length()-24);tft.drawString(shown,13,40,2);
  const char*r0="qwertyuiop",*r1="asdfghjkl",*r2="zxcvbnm";
  for(int i=0;i<10;i++){String k=String(r0[i]);if(shift)k.toUpperCase();keyboardKey(7+i*31,77,29,29,k,TFT_DARKGREY);}
  for(int i=0;i<9;i++){String k=String(r1[i]);if(shift)k.toUpperCase();keyboardKey(23+i*31,111,29,29,k,TFT_DARKGREY);}
@@ -123,10 +123,10 @@ static void keyboardDraw(const String&value,bool shift){
 }
 static bool osKeyboard(const char*path){
  if(!sdReady||!path||!safePath(String(path))||String(path)=="/")return false;String target(path),value;
- if(SD.exists(target)){File in=SD.open(target,FILE_READ);if(!in||in.isDirectory()){if(in)in.close();return false;}while(in.available()&&value.length()<120)value+=(char)in.read();in.close();}
- bool shift=false,wasDown=false;keyboardDraw(value,shift);while(touch.touched())delay(8);
- for(;;){int x=0,y=0;bool down=false;cyaReadTouch(x,y,down);if(down&&!wasDown){bool redraw=true;
-  if(y>=77&&y<106&&x>=7&&x<317){int i=(x-7)/31;if(i>=0&&i<10&&value.length()<120){char c="qwertyuiop"[i];value+=(char)(shift?toupper(c):c);shift=false;}}
+ if(SD.exists(target)){File in=SD.open(target,FILE_READ);if(!in||in.isDirectory()){if(in)in.close();return false;}if(in.size()>120){in.close();return false;}while(in.available()&&value.length()<120)value+=(char)in.read();in.close();}
+ bool shift=false,wasDown=false;uint32_t exitStart=0;keyboardDraw(value,shift);while(touch.touched())delay(8);
+ for(;;){int x=0,y=0;bool down=false;cyaReadTouch(x,y,down);if(down&&x<24&&y<24){if(!exitStart)exitStart=millis();if(millis()-exitStart>1100)return false;}else exitStart=0;if(down&&!wasDown){bool redraw=true;
+  if(y>=77&&y<106&&x>=7&&x<317){int i=(x-7)/31;if(i>=0&&i<10&&value.length()<120){char c="qwertyuiop"[i];value+=(char)(shift?(char)(c-32):c);shift=false;}}
   else if(y>=111&&y<140&&x>=23&&x<302){int i=(x-23)/31;if(i>=0&&i<9&&value.length()<120){char c="asdfghjkl"[i];value+=(char)(shift?toupper(c):c);shift=false;}}
   else if(y>=145&&y<174){if(x<56)shift=!shift;else if(x>=59&&x<262){int i=(x-59)/29;if(i>=0&&i<7&&value.length()<120){char c="zxcvbnm"[i];value+=(char)(shift?toupper(c):c);shift=false;}}else if(x>=264&&value.length())value.remove(value.length()-1);}
   else if(y>=185&&y<229){if(x<153&&value.length()<120)value+=' ';else if(x>=156&&x<192&&value.length()<120)value+='.';else if(x>=194&&x<230&&value.length()<120)value+='-';else if(x>=232&&x<272)return false;else if(x>=275){if(!SD.exists("/DATA"))SD.mkdir("/DATA");if(SD.exists(target)&&!SD.remove(target))return false;File out=SD.open(target,FILE_WRITE);if(!out)return false;bool ok=out.write((const uint8_t*)value.c_str(),value.length())==value.length();out.flush();out.close();return ok;}}
