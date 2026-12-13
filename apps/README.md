@@ -183,3 +183,45 @@ most frequent words at the top of the dictionary. Tap one candidate to append
 it to `/DATA/NOTEPAD.TXT`. The Delete button now clears the current handwriting
 canvas; it no longer deletes the last saved journal entry. The Train and Read
 buttons have separate hit areas. Only the first three suggestions are displayed.
+
+
+## Whole-word neural handwriting model (IAM + CTC)
+
+The optional HNW1 model reads the complete word bitmap without splitting it into
+individual letters. It is a compact CNN plus temporal convolution trained with
+Connectionist Temporal Classification (CTC), with blank/a-z outputs. Train on a
+PC; the CYD loads the exported model from /DATA/HANDWRITING.WN. The model is
+about 19 KiB. HNN1 and HWR1 remain available as fallbacks.
+
+Download the IAM Handwriting Database word-image archive and its words.txt
+annotations from the official IAM source. Extract it so the paths look like:
+
+    iam/
+      words.txt
+      words/
+        a01/
+          a01-000u/
+            a01-000u-00-00.png
+
+Install dependencies:
+
+    py -m pip install torch pillow numpy
+
+Train (from the repository root):
+
+    py tools/train_iam_words_cyd.py --words-txt iam/words.txt --images-root iam/words --output HANDWRITING.WN
+
+The trainer prints training and validation CTC loss and exports the best
+validation checkpoint. It trains on complete word images and their transcribed
+spellings, not on isolated letters. IAM dataset access and license conditions
+apply; obtain the data from the official IAM database.
+
+Transfer the model:
+
+    py tools/cydos_pc.py --port COM4 put HANDWRITING.WN /DATA/HANDWRITING.WN
+
+Update the firmware and Handwriting Lab app. If HANDWRITING.WN is present and
+valid, Add uses the whole-word model first. If it is absent, the older
+segmented-letter recognizer remains the fallback. The network is trained for
+lowercase English words up to 24 letters. Dictionary suggestions still offer
+spelling correction after recognition.

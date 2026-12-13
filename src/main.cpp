@@ -206,6 +206,82 @@ static int handwritingNNClassify(const uint8_t*source){
  }
  return 'a'+best;
 }
+
+// Whole-word CTC network (HNW1), trained from word-image datasets on a PC.
+// It reads the complete 160x64 bitmap and does not segment individual letters.
+#pragma pack(push,1)
+struct HandwritingWordNNHeader { char magic[4]; uint16_t width,height,classes; };
+#pragma pack(pop)
+static bool handwritingWordNNLoaded=false;
+static int handwritingWordNNState=0;
+static HandwritingWordNNHeader handwritingWordNNHeader;
+static float wordNNConv1W[72],wordNNConv1B[8],wordNNConv2W[1152],wordNNConv2B[16];
+static float wordNNTemporalW[2560],wordNNTemporalB[32],wordNNOutputW[864],wordNNOutputB[27];
+static float wordNNConv1[8*32*80],wordNNSequence[16*80],wordNNTemporal[32*80],wordNNInput[64*160];
+static bool handwritingWordNNLoad(){
+ if(handwritingWordNNLoaded)return true;
+ if(handwritingWordNNState<0||!sdReady||!SD.exists("/DATA/HANDWRITING.WN"))return false;
+ File f=SD.open("/DATA/HANDWRITING.WN",FILE_READ);if(!f)return false;
+ bool ok=f.read((uint8_t*)&handwritingWordNNHeader,sizeof(handwritingWordNNHeader))==sizeof(handwritingWordNNHeader);
+ ok=ok&&memcmp(handwritingWordNNHeader.magic,"HNW1",4)==0&&handwritingWordNNHeader.width==160&&handwritingWordNNHeader.height==64&&handwritingWordNNHeader.classes==27;
+ if(ok)ok=f.read((uint8_t*)wordNNConv1W,sizeof(wordNNConv1W))==sizeof(wordNNConv1W);
+ if(ok)ok=f.read((uint8_t*)wordNNConv1B,sizeof(wordNNConv1B))==sizeof(wordNNConv1B);
+ if(ok)ok=f.read((uint8_t*)wordNNConv2W,sizeof(wordNNConv2W))==sizeof(wordNNConv2W);
+ if(ok)ok=f.read((uint8_t*)wordNNConv2B,sizeof(wordNNConv2B))==sizeof(wordNNConv2B);
+ if(ok)ok=f.read((uint8_t*)wordNNTemporalW,sizeof(wordNNTemporalW))==sizeof(wordNNTemporalW);
+ if(ok)ok=f.read((uint8_t*)wordNNTemporalB,sizeof(wordNNTemporalB))==sizeof(wordNNTemporalB);
+ if(ok)ok=f.read((uint8_t*)wordNNOutputW,sizeof(wordNNOutputW))==sizeof(wordNNOutputW);
+ if(ok)ok=f.read((uint8_t*)wordNNOutputB,sizeof(wordNNOutputB))==sizeof(wordNNOutputB);
+ ok=ok&&f.available()==0;f.close();
+ if(!ok){handwritingWordNNState=-1;return false;}
+ handwritingWordNNLoaded=true;handwritingWordNNState=1;return true;
+}
+static bool handwritingWordNNRecognize(String&result){
+ if(!handwritingWordNNLoad())return false;
+ int minX=160,minY=64,maxX=-1,maxY=-1;
+ for(int y=0;y<64;y++)for(int x=0;x<160;x++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
+ if(maxX<minX||maxY<minY)return false;
+ memset(wordNNInput,0,sizeof(wordNNInput));
+ int bw=maxX-minX+1,bh=maxY-minY+1;
+ float scale=min(156.0f/(float)bw,56.0f/(float)bh);
+ int tw=max(1,(int)(bw*scale)),th=max(1,(int)(bh*scale));
+ int ox=(160-tw)/2,oy=(64-th)/2;
+ for(int y=0;y<th;y++)for(int x=0;x<tw;x++){
+  int sx=minX+(x*bw)/tw,sy=minY+(y*bh)/th;unsigned k=(unsigned)sy*160u+(unsigned)sx;
+  if(handwritingWordBits[k>>3]&(1u<<(k&7)))wordNNInput[(oy+y)*160+ox+x]=1.0f;
+ }
+ for(int oc=0;oc<8;oc++)for(int y=0;y<32;y++)for(int x=0;x<80;x++){
+  float sum=wordNNConv1B[oc];
+  for(int ky=0;ky<3;ky++)for(int kx=0;kx<3;kx++){int iy=y*2+ky-1,ix=x*2+kx-1;if(iy>=0&&iy<64&&ix>=0&&ix<160)sum+=wordNNInput[iy*160+ix]*wordNNConv1W[oc*9+ky*3+kx];}
+  wordNNConv1[(oc*32+y)*80+x]=sum>0.0f?sum:0.0f;
+ }
+ for(int oc=0;oc<16;oc++)for(int x=0;x<80;x++){
+  float total=0.0f;
+  for(int y=0;y<16;y++){
+   float sum=wordNNConv2B[oc];
+   for(int ic=0;ic<8;ic++)for(int ky=0;ky<3;ky++)for(int kx=0;kx<3;kx++){
+    int iy=y*2+ky-1,ix=x+kx-1;
+    if(iy>=0&&iy<32&&ix>=0&&ix<80)sum+=wordNNConv1[(ic*32+iy)*80+ix]*wordNNConv2W[((oc*8+ic)*3+ky)*3+kx];
+   }
+   total+=(sum>0.0f?sum:0.0f);
+  }
+  wordNNSequence[oc*80+x]=total/16.0f;
+ }
+ for(int oc=0;oc<32;oc++)for(int x=0;x<80;x++){
+  float sum=wordNNTemporalB[oc];
+  for(int ic=0;ic<16;ic++)for(int k=0;k<5;k++){int ix=x+k-2;if(ix>=0&&ix<80)sum+=wordNNSequence[ic*80+ix]*wordNNTemporalW[(oc*16+ic)*5+k];}
+  wordNNTemporal[oc*80+x]=sum>0.0f?sum:0.0f;
+ }
+ result="";int previous=0;
+ for(int x=0;x<80;x++){
+  int best=0;float bestScore=-3.4e38f;
+  for(int c=0;c<27;c++){float score=wordNNOutputB[c];for(int h=0;h<32;h++)score+=wordNNTemporal[h*80+x]*wordNNOutputW[c*32+h];if(score>bestScore){bestScore=score;best=c;}}
+  if(best&&best!=previous&&result.length()<24)result+=(char)('a'+best-1);
+  previous=best;
+ }
+ return result.length()>0;
+}
+
 static int handwritingMatchBits(const uint8_t*source){
  int neural=handwritingNNClassify(source);
  if(neural>=0)return neural;
@@ -283,7 +359,7 @@ static void handwritingWordRender(){
  }
 }
 
-static int handwritingWordRecognize(){
+static int handwritingWordRecognizeLetters(){
  handwritingWord="";
  int x=0,segments=0;
  while(x<160&&handwritingWord.length()<24){
@@ -320,6 +396,12 @@ static int handwritingWordRecognize(){
  return segments?(int)handwritingWord.length():-1;
 }
 
+static int handwritingWordRecognize(){
+ String wholeWord;
+ if(handwritingWordNNRecognize(wholeWord)){handwritingWord=wholeWord;return (int)handwritingWord.length();}
+ return handwritingWordRecognizeLetters();
+}
+
 static String handwritingCandidates[3];
 static int handwritingCandidateCount=0;
 static int handwritingBuildCandidates(const String&raw){
@@ -328,8 +410,9 @@ static int handwritingBuildCandidates(const String&raw){
  const char*path="/DATA/WORDS.TXT";
  if(!sdReady||!SD.exists(path)){handwritingCandidates[0]=raw;handwritingCandidateCount=raw.length()?1:0;return handwritingCandidateCount;}
  File f=SD.open(path,FILE_READ);if(!f){handwritingCandidates[0]=raw;handwritingCandidateCount=raw.length()?1:0;return handwritingCandidateCount;}
- char input[25]={0};int inputLen=min((int)raw.length(),24);
- for(int i=0;i<inputLen;i++){char c=raw[i];input[i]=(c>='A'&&c<='Z')?(char)(c+32):c;}
+ char input[25]={0};int inputLen=min((int)raw.length(),24),knownLetters=0;
+ for(int i=0;i<inputLen;i++){char c=raw[i];input[i]=(c>='A'&&c<='Z')?(char)(c+32):c;if(input[i]>='a'&&input[i]<='z')knownLetters++;}
+ if(inputLen==0||knownLetters==0){f.close();return 0;}
  int scores[3]={INT_MAX,INT_MAX,INT_MAX};
  // Accept common frequency-list formats: "word", "word 1234", "1234 word",
  // comma/tab-separated files, and UTF-8 BOMs. Use the first alphabetic token.
@@ -358,13 +441,13 @@ static int handwritingBuildCandidates(const String&raw){
   for(int i=1;i<=inputLen;i++){
    current[0]=(uint8_t)i;
    for(int j=1;j<=len;j++){
-    uint8_t cost=(input[i-1]=='?'||input[i-1]==candidate[j-1])?0:1;
+    uint8_t cost=(input[i-1]==candidate[j-1])?0:(input[i-1]=='?'?2:1);
     uint8_t sub=(uint8_t)(previous[j-1]+cost),del=(uint8_t)(previous[j]+1),ins=(uint8_t)(current[j-1]+1);
     current[j]=min(sub,min(del,ins));
    }
    memcpy(previous,current,sizeof(previous));
   }
-  int distance=previous[len],slot=-1;
+  int distance=previous[len];int maxDistance=max(1,inputLen/3);if(distance>maxDistance)continue;int slot=-1;
   for(int k=0;k<3;k++)if(distance<scores[k]){slot=k;break;}
   if(slot<0)continue;
   for(int k=2;k>slot;k--){scores[k]=scores[k-1];handwritingCandidates[k]=handwritingCandidates[k-1];}
@@ -372,7 +455,7 @@ static int handwritingBuildCandidates(const String&raw){
   if(handwritingCandidateCount<3)handwritingCandidateCount++;
  }
  f.close();
- if(handwritingCandidateCount==0&&raw.length()){handwritingCandidates[0]=raw;handwritingCandidateCount=1;}
+ if(handwritingCandidateCount==0&&knownLetters>0){handwritingCandidates[0]=raw;handwritingCandidateCount=1;}
  return handwritingCandidateCount;
 }
 
