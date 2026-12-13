@@ -22,9 +22,6 @@ push 32
 load 4
 glyphtext
 text 232 48 "SAMPLE"
-load 4
-inkcount
-store 5
 load 5
 push 2
 lt
@@ -95,8 +92,9 @@ jz train_clear_check
 load 4
 inksave
 store 7
-load 4
-inkcount
+load 5
+push 1
+add
 store 5
 inkclear
 load 5
@@ -119,6 +117,8 @@ load 4
 push 1
 add
 store 4
+push 0
+store 5
 jmp train_draw
 train_clear_check:
 load 1
