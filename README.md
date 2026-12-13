@@ -58,6 +58,10 @@ Close Arduino Serial Monitor before using the PC tool. Default baud is 115200.
 The map follows the ESP32 Launcher CYD-2432S024R definition. Touch calibration
 is saved in NVS. SD should be FAT32.
 
+The BOOT button (GPIO0, active-low) returns to the Home screen from the file browser, Settings, Wi-Fi screen, keyboard, or a running CYA app. Press briefly; do not hold it while resetting the board.
+
+The standard ESP32-2432S024R pinout does not expose a battery-voltage monitor to the ESP32. GPIO34 is wired to the front light sensor, not the battery. CYD-OS therefore cannot truthfully display battery percentage or five battery-level states on this board revision without a confirmed battery-sense output or an external voltage-monitor circuit. It does not sample GPIO34 as battery voltage.
+
 ## Build and install
 
     py -m pip install -U platformio
