@@ -15,7 +15,8 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | `dodge_drop.asm` | Dodge Drop | Drag the paddle horizontally to dodge falling blocks. |
 | `starfall_defender.asm` | Starfall Defender | Auto-firing space shooter: steer your ship, destroy two descending drones, build a score, and survive with three hull points. |
 | `breakout_deluxe.asm` | Breakout Deluxe | Paddle-and-ball brick breaker with six destructible blocks, lives, score, and progressively faster levels. |
-| `dungeon_shift.asm` | Dungeon Shift | Turn-based dungeon crawler: navigate a grid, collect a key and healing potion, evade a pursuing slime, and reach the exit. |\n| `pong_classic.asm` | Pong Classic | Touch-controlled Pong against a tracking CPU paddle; first to five points wins. |\n| `fruit_slice.asm` | Fruit Slice | Swipe through airborne fruit to score; missed fruit costs a life, and slicing a bomb ends the game immediately. |
+| `dungeon_shift.asm` | Dungeon Shift | Turn-based dungeon crawler: navigate a grid, collect a key and healing potion, evade a pursuing slime, and reach the exit. |
+| `pong_classic.asm` | Pong Classic | Touch-controlled Pong against a correctly tracking CPU paddle; first to five points wins. |\n| `fruit_slice.asm` | Fruit Slice | Swipe through groups of three large fruits; a cyan trail shows your swipe, missed fruit costs a life, and slicing a bomb ends the game immediately. |
 
 ## Build and transfer on Windows
 
