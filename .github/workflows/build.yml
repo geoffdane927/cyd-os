@@ -18,7 +18,7 @@ jobs:
       - run: pip install platformio pyserial click==8.1.8
       - name: Validate PC tools and package sample SD apps
         run: |
-          python -m py_compile tools/cya_pack.py tools/cydos_pc.py
+          python -m py_compile tools/cya_pack.py tools/cydos_pc.py tools/train_emnist_cyd.py
           mkdir -p dist/APPS
           python tools/cya_pack.py apps/hello.asm dist/APPS/hello.cya
           python tools/cya_pack.py apps/file_demo.asm dist/APPS/file_demo.cya
