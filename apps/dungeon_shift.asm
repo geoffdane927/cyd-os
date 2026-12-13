@@ -123,7 +123,7 @@ fillrect
 ; key at grid cell 6,4
 load 8
 jz hide_key
-push 228
+push 206
 push 157
 push 7
 push yellow
@@ -132,14 +132,14 @@ hide_key:
 ; potion at grid cell 3,4
 load 10
 jz hide_potion
-push 120
+push 98
 push 157
 push 7
 push cyan
 circle
 hide_potion:
 ; gate at grid cell 8,5
-push 300
+push 278
 push 187
 push 10
 push green
@@ -148,13 +148,13 @@ circle
 load 6
 push 36
 mul
-push 26
-add
+push 10
+sub
 store 17
 load 7
 push 30
 mul
-push 60
+push 37
 add
 store 18
 load 17
@@ -166,13 +166,13 @@ circle
 load 4
 push 36
 mul
-push 26
-add
+push 10
+sub
 store 17
 load 5
 push 30
 mul
-push 60
+push 37
 add
 store 18
 load 17
