@@ -301,8 +301,11 @@ static void runApp(const String&path){
       }
       if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
     }
-    case CYA_FILEFLUSH:
-      if(!cyaPush((cyaAppFileOpen&&cyaAppFile&&cyaAppFile.flush())?1:0,sp,h.stackWords))running=false;break;
+    case CYA_FILEFLUSH:{
+      bool ok=cyaAppFileOpen&&cyaAppFile;
+      if(ok)cyaAppFile.flush();
+      if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
+    }
     default:running=false;break;
    }
    if(!running)break;
