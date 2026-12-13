@@ -1,6 +1,6 @@
 ; PONG CLASSIC - first to five points
 ; Touch and drag on the left half to move your paddle.
-; The right paddle tracks the ball with limited speed.
+; CPU tracks the ball in the correct direction with limited speed.
 ; Hold top-left to exit.
 
 clear black
@@ -25,18 +25,14 @@ push 4
 store 11
 push 3
 store 12
-push 1
-store 13
 
 pong_frame:
-; clear arena
 push 0
 push 44
 push 320
 push 196
 push black
 fillrect
-; center dashed line
 push 158
 push 48
 push 4
@@ -86,7 +82,6 @@ push 8
 push 8421
 fillrect
 
-; touch controls player paddle
 touch
 store 3
 store 2
@@ -113,25 +108,25 @@ player_follow:
 load 1
 store 4
 
-; AI follows ball by at most 3 pixels per frame
+; If ball is below CPU paddle, increase its y. If above, decrease y.
 ai_move:
 load 8
 load 6
 lt
-jz ai_lower
+jz ai_check_up
 load 8
 push 3
-sub
+add
 store 8
 jmp ball_move
-ai_lower:
+ai_check_up:
 load 8
 load 6
 gt
 jz ball_move
 load 8
 push 3
-add
+sub
 store 8
 
 ball_move:
@@ -143,7 +138,6 @@ load 6
 load 12
 add
 store 6
-; top and bottom bounce
 load 6
 push 50
 lt
@@ -165,8 +159,6 @@ push 0
 load 12
 sub
 store 12
-
-; left paddle collision when ball moving left
 left_paddle_check:
 load 11
 push 0
@@ -210,8 +202,6 @@ gt
 jz right_paddle_check
 push 3
 store 12
-
-; right paddle collision
 right_paddle_check:
 load 11
 push 0
@@ -255,14 +245,11 @@ gt
 jz score_check
 push 3
 store 12
-
 score_check:
-; ball passes left edge: CPU point
 load 5
 push 0
 gt
 jz cpu_point
-; ball passes right edge: player point
 load 5
 push 320
 lt
@@ -284,7 +271,6 @@ push 160
 store 5
 push 120
 store 6
-; serve toward player if CPU scored, otherwise toward CPU
 load 10
 load 9
 gt
@@ -298,9 +284,7 @@ store 11
 serve_y:
 push 3
 store 12
-
 draw_pong:
-; paddles and ball
 push 12
 load 4
 push 22
@@ -322,7 +306,6 @@ load 6
 push 5
 push white
 circle
-; score indicators
 push 8
 push 34
 load 9
@@ -339,7 +322,6 @@ mul
 push 5
 push red
 fillrect
-; win / lose at five
 load 9
 push 5
 lt
@@ -350,7 +332,6 @@ lt
 jz cpu_wins
 wait 20
 jmp pong_frame
-
 player_wins:
 clear black
 text 92 80 "YOU WIN!"
