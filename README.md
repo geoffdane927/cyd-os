@@ -11,9 +11,11 @@ service. User applications are stored as binary CYA2 packages on the SD card
 under /APPS. Notes, games, drawing tools, music players, and other utilities
 must be SD packages; they are not linked into the firmware.
 
-The home screen contains Apps and Settings. The Apps browser lists packages
-from /APPS and launches them from SD. Hold the top-left corner for about one
-second to return from an app.
+The home screen contains Apps and Settings. The firmware includes only the
+compact default iOS 6-style theme; alternate built-in themes and their palette
+selection code have been removed to reduce firmware size. The Apps browser
+lists packages from /APPS and launches them from SD. Hold the top-left corner
+for about one second to return from an app.
 
 ## CYA2 app format
 
