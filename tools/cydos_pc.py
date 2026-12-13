@@ -18,13 +18,19 @@ def read_line(port, timeout=8):
 
 def connect(port_name):
     port = serial.Serial(port_name, BAUD, timeout=0.25, write_timeout=15)
+    # Opening a CH340 serial port may reset the ESP32. Retry the handshake
+    # rather than assuming the boot process always finishes within 1.8 seconds.
     time.sleep(1.8)
-    port.reset_input_buffer()
-    port.write(b"CYDOS HELLO\n")
-    deadline = time.time() + 8
-    while time.time() < deadline:
-        if port.readline().decode("utf-8", "replace").strip() == "CYDOS/1 READY":
-            return port
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        port.write(b"CYDOS HELLO\n")
+        port.flush()
+        attempt_end = time.monotonic() + 0.8
+        while time.monotonic() < attempt_end:
+            line = port.readline().decode("utf-8", "replace").strip()
+            if line == "CYDOS/1 READY":
+                return port
+        time.sleep(0.2)
     port.close()
     raise RuntimeError("CYD-OS did not answer. It must be running in Launcher.")
 
