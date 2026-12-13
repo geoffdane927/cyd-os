@@ -89,7 +89,10 @@ static void appScreen(const String&n,const String&body,const String&btn){tft.fil
 // no app-specific code or assets are linked into the OS firmware.
 #pragma pack(push,1)
 struct CyaHeader { char magic[4]; uint16_t version,headerSize; uint32_t codeOffset,codeSize,stringOffset,stringSize,stackWords; };
+struct CyaHeaderV3 { CyaHeader base; uint32_t instructionBudget,flags; };
 struct CyaInstruction { uint8_t op,a; uint16_t b; int32_t imm; };
+static constexpr uint32_t CYA_FLAG_FASTDRAW=1u, CYA_FLAG_UNCAPPED=2u;
+static constexpr uint32_t CYA_MAX_INSTRUCTION_BUDGET=12000u;
 #pragma pack(pop)
 enum CyaOpcode : uint8_t {
  CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
@@ -206,11 +209,19 @@ static void runApp(const String&path){
  if(!safePath(path)||!path.endsWith(".cya")){toast("Invalid app path");return;}
  File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}
  CyaHeader h;
- if(f.read((uint8_t*)&h,sizeof(h))!=sizeof(h)||memcmp(h.magic,"CYA2",4)||h.version!=2||h.headerSize!=sizeof(h)||
-    !h.codeSize||h.codeSize>32768||h.codeSize%sizeof(CyaInstruction)||h.stringSize>8192||
-    h.stackWords<8||h.stackWords>128||h.codeOffset<sizeof(h)||
+ uint32_t instructionBudget=1600,appFlags=0;
+ bool headerOk=f.read((uint8_t*)&h,sizeof(h))==sizeof(h)&&memcmp(h.magic,"CYA2",4)==0;
+ if(headerOk&&h.version==2)headerOk=h.headerSize==sizeof(CyaHeader);
+ else if(headerOk&&h.version==3){
+  uint32_t extra[2]={1600,0};
+  headerOk=h.headerSize==sizeof(CyaHeaderV3)&&f.read((uint8_t*)extra,sizeof(extra))==sizeof(extra);
+  if(headerOk){instructionBudget=extra[0];appFlags=extra[1];}
+ }else headerOk=false;
+ if(!headerOk||!h.codeSize||h.codeSize>32768||h.codeSize%sizeof(CyaInstruction)||h.stringSize>8192||
+    h.stackWords<8||h.stackWords>128||h.codeOffset<h.headerSize||
+    instructionBudget<1||instructionBudget>CYA_MAX_INSTRUCTION_BUDGET||(appFlags&~(CYA_FLAG_FASTDRAW|CYA_FLAG_UNCAPPED))||
     (uint64_t)h.codeOffset+h.codeSize>(uint64_t)f.size()||h.stringOffset<(uint64_t)h.codeOffset+h.codeSize||(uint64_t)h.stringOffset+h.stringSize>(uint64_t)f.size()){
-   f.close();toast("Bad CYA2 package");return;
+   f.close();toast("Bad CYA package");return;
  }
  uint8_t* code=(uint8_t*)malloc(h.codeSize);char* strings=(char*)malloc(h.stringSize+1);
  if(!code||!strings){if(code)free(code);if(strings)free(strings);f.close();toast("Not enough RAM");return;}
@@ -225,7 +236,9 @@ static void runApp(const String&path){
   if(wake){if((int32_t)(millis()-wake)<0){delay(3);continue;}wake=0;}
   bool pressed=down&&!downPrev;downPrev=down;
   cyaVars[0]=tx;cyaVars[1]=ty;cyaVars[2]=down?1:0;cyaVars[3]=pressed?1:0;
-  uint32_t frameStart=millis();int budget=1600;
+  uint32_t frameStart=millis();int budget=(int)instructionBudget;
+  bool fastDraw=(appFlags&CYA_FLAG_FASTDRAW)!=0;
+  if(fastDraw)tft.startWrite();
   while(running&&budget-->0&&pc<count){
    CyaInstruction in;memcpy(&in,code+pc*sizeof(in),sizeof(in));uint32_t here=pc++;
    int32_t a=0,b=0,c=0,d=0,e=0;
@@ -348,7 +361,10 @@ static void runApp(const String&path){
    if(pc>=count)running=false;
    (void)here;
   }
-  uint32_t elapsed=millis()-frameStart;if(elapsed<16)delay(16-elapsed);
+  if(fastDraw)tft.endWrite();
+   uint32_t elapsed=millis()-frameStart;
+   if(!(appFlags&CYA_FLAG_UNCAPPED)){if(elapsed<16)delay(16-elapsed);}
+   else delay(0);
  }
  if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}if(paintCanvas){free(paintCanvas);paintCanvas=nullptr;}noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
