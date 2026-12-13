@@ -124,3 +124,51 @@ py tools\\cydos_pc.py --port COM4 put my_picture.bmp /DATA/LINEPAINT.BMP
 ```
 
 The CYA2 canvas operations are `canvasclear COLOR`, `canvasline` (five stack arguments: x0,y0,x1,y1,color), and `canvasdraw`. `bmpsave "/path.bmp"` and `bmpopen "/path.bmp"` operate on the 320x176 canvas and push 1 on success or 0 on failure.
+
+
+## Neural handwriting model (EMNIST Letters)
+
+The optional EMNIST model replaces nearest-template matching with a small
+neural classifier for individual handwritten letters. Train it on a PC; the
+CYD only loads the exported quantized model from SD. The model is approximately
+9 KiB and uses a 256-input, 32-hidden-unit, 26-output network. It does not
+require Python, NumPy, or the original dataset on the CYD.
+
+Install the PC dependency:
+
+```bat
+py -m pip install numpy
+```
+
+Run from the repository root, substituting the exact filenames you downloaded:
+
+```bat
+py tools\train_emnist_cyd.py --images emnist-letters-train-images-idx3-ubyte.gz --labels emnist-letters-train-labels-idx1-ubyte.gz --output HANDWRITING.NN
+```
+
+Optional test-set evaluation:
+
+```bat
+py tools\train_emnist_cyd.py --images emnist-letters-train-images-idx3-ubyte.gz --labels emnist-letters-train-labels-idx1-ubyte.gz --test-images emnist-letters-test-images-idx3-ubyte.gz --test-labels emnist-letters-test-labels-idx1-ubyte.gz --output HANDWRITING.NN
+```
+
+The converter reads the gzip IDX files directly, validates the IDX headers and
+26-class labels, corrects EMNIST's transposed image orientation, and normalizes
+each glyph into the same 16x16 binary canvas used by the firmware. It trains
+with NumPy only and exports HNN1: per-layer symmetric INT8 weights with
+float32 biases and scales.
+
+Transfer the result to the SD card:
+
+```bat
+py tools\cydos_pc.py --port COM4 put HANDWRITING.NN /DATA/HANDWRITING.NN
+```
+
+The firmware must include the HNN1 inference support for the model to be used.
+After updating to that firmware, reboot the CYD and open Handwriting Lab.
+When `/DATA/HANDWRITING.NN` is present and valid, it takes priority over the
+older `/DATA/HANDWRITING.HWR` template samples. If the model is missing,
+the existing template recognizer remains available. The neural model recognizes
+single printed letters; the Notepad still segments a word into separate
+characters and uses `/DATA/WORDS.TXT` for word-level correction. EMNIST
+Letters merges uppercase and lowercase, so the CYD outputs lowercase letters.
