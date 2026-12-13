@@ -1,21 +1,17 @@
-; PONG CLASSIC - first to five points
-; Touch and drag on the left half to move your paddle.
-; CPU tracks the ball in the correct direction with limited speed.
+; PONG - first to five. Drag left half to move player paddle.
+; CPU follows the ball at 4px/frame; ball moves 4x3.
 ; Hold top-left to exit.
-
 clear black
 text 112 6 "PONG"
 text 8 28 "YOU"
 text 268 28 "CPU"
-push 160
-store 4
 push 120
+store 4
+push 160
 store 5
 push 120
 store 6
 push 160
-store 7
-push 120
 store 8
 push 0
 store 9
@@ -25,7 +21,6 @@ push 4
 store 11
 push 3
 store 12
-
 pong_frame:
 push 0
 push 44
@@ -40,19 +35,7 @@ push 8
 push 8421
 fillrect
 push 158
-push 68
-push 4
-push 8
-push 8421
-fillrect
-push 158
 push 88
-push 4
-push 8
-push 8421
-fillrect
-push 158
-push 108
 push 4
 push 8
 push 8421
@@ -64,72 +47,71 @@ push 8
 push 8421
 fillrect
 push 158
-push 148
-push 4
-push 8
-push 8421
-fillrect
-push 158
 push 168
 push 4
 push 8
 push 8421
 fillrect
-push 158
-push 188
-push 4
-push 8
-push 8421
-fillrect
-
 touch
 store 3
 store 2
 store 1
 store 0
 load 2
-jz ai_move
+jz cpu_move
 load 1
-push 60
+push 72
 lt
-jz player_max
-push 60
+jz player_hi
+push 72
 store 4
-jmp ai_move
-player_max:
+jmp cpu_move
+player_hi:
 load 1
-push 180
+push 208
 gt
-jz player_follow
-push 180
+jz player_set
+push 208
 store 4
-jmp ai_move
-player_follow:
+jmp cpu_move
+player_set:
 load 1
 store 4
-
-; If ball is below CPU paddle, increase its y. If above, decrease y.
-ai_move:
+cpu_move:
+; Chase ball, faster than its vertical speed, with on-screen clamp.
 load 8
 load 6
 lt
-jz ai_check_up
+jz cpu_up
 load 8
-push 2
+push 4
 add
 store 8
-jmp ball_move
-ai_check_up:
+jmp cpu_low
+cpu_up:
 load 8
 load 6
 gt
-jz ball_move
+jz cpu_low
 load 8
-push 2
+push 4
 sub
 store 8
-
-ball_move:
+cpu_low:
+load 8
+push 72
+lt
+jz cpu_hi
+push 72
+store 8
+cpu_hi:
+load 8
+push 208
+gt
+jz move_ball
+push 208
+store 8
+move_ball:
 load 5
 load 11
 add
@@ -141,48 +123,51 @@ store 6
 load 6
 push 50
 lt
-jz bottom_check
+jz wall_bottom
 push 50
 store 6
 push 0
 load 12
 sub
 store 12
-bottom_check:
+wall_bottom:
 load 6
 push 230
 gt
-jz left_paddle_check
+jz left_hit_test
 push 230
 store 6
 push 0
 load 12
 sub
 store 12
-left_paddle_check:
+; Left collision: vx<0, ball center x<=26 and y within paddle +/-26.
+left_hit_test:
 load 11
 push 0
 lt
-jz right_paddle_check
+jz right_hit_test
 load 5
-push 24
-lt
-jz right_paddle_check
+push 26
+gt
+jz left_y1
+jmp right_hit_test
+left_y1:
 load 6
 load 4
-push 22
+push 26
 sub
 lt
-jz left_paddle_top_ok
-jmp right_paddle_check
-left_paddle_top_ok:
+jz left_y2
+jmp right_hit_test
+left_y2:
 load 6
 load 4
-push 22
+push 26
 add
 gt
 jz left_bounce
-jmp right_paddle_check
+jmp right_hit_test
 left_bounce:
 push 0
 load 11
@@ -191,41 +176,44 @@ store 11
 load 6
 load 4
 lt
-jz left_steer_down
+jz left_down
 push -3
 store 12
-jmp right_paddle_check
-left_steer_down:
+jmp right_hit_test
+left_down:
 load 6
 load 4
 gt
-jz right_paddle_check
+jz right_hit_test
 push 3
 store 12
-right_paddle_check:
+; Right collision: vx>0, ball center x>=294 and y within paddle +/-26.
+right_hit_test:
 load 11
 push 0
 gt
-jz score_check
+jz score_test
 load 5
-push 296
-gt
-jz score_check
+push 294
+lt
+jz right_y1
+jmp score_test
+right_y1:
 load 6
 load 8
-push 22
+push 26
 sub
 lt
-jz right_paddle_top_ok
-jmp score_check
-right_paddle_top_ok:
+jz right_y2
+jmp score_test
+right_y2:
 load 6
 load 8
-push 22
+push 26
 add
 gt
 jz right_bounce
-jmp score_check
+jmp score_test
 right_bounce:
 push 0
 load 11
@@ -234,18 +222,18 @@ store 11
 load 6
 load 8
 lt
-jz right_steer_down
+jz right_down
 push -3
 store 12
-jmp score_check
-right_steer_down:
+jmp score_test
+right_down:
 load 6
 load 8
 gt
-jz score_check
+jz score_test
 push 3
 store 12
-score_check:
+score_test:
 load 5
 push 0
 gt
@@ -254,30 +242,35 @@ load 5
 push 320
 lt
 jz player_point
-jmp draw_pong
+jmp draw_game
 cpu_point:
 load 10
 push 1
 add
 store 10
+push 160
+store 5
+push 120
+store 6
 push -4
 store 11
-jmp serve
+push 3
+store 12
+jmp draw_game
 player_point:
 load 9
 push 1
 add
 store 9
-push 4
-store 11
-serve:
 push 160
 store 5
 push 120
 store 6
+push 4
+store 11
 push 3
 store 12
-draw_pong:
+draw_game:
 push 12
 load 4
 push 22
