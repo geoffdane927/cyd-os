@@ -5,7 +5,12 @@ start:
  jz waiting
  text 8 8 "BLUETOOTH GAMEPAD CONNECTED"
  text 8 38 "LEFT STICK X"
- fillrect 80 70 160 10 white
+ push 80
+ push 70
+ push 160
+ push 10
+ push white
+ fillrect
  gamepad 0 1
  push 512
  add
@@ -23,7 +28,12 @@ start:
  push green
  fillrect
  text 8 100 "LEFT STICK Y"
- fillrect 80 132 160 10 white
+ push 80
+ push 132
+ push 160
+ push 10
+ push white
+ fillrect
  gamepad 0 2
  push 512
  add
