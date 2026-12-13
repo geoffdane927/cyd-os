@@ -236,37 +236,49 @@ load 4
 sub
 push -13
 lt
-jz left_v1
+jz left_check2
+jmp left_v1
+left_check2:
 load 6
 load 4
 sub
 push -7
 lt
-jz left_v2
+jz left_check_v2
+jmp left_v2
+left_check_v2:
 load 6
 load 4
 sub
 push -2
 lt
-jz left_v3
+jz left_check_v3
+jmp left_v3
+left_check_v3:
 load 6
 load 4
 sub
 push 13
 gt
-jz left_v4
+jz left_check5
+jmp left_v4
+left_check5:
 load 6
 load 4
 sub
 push 7
 gt
-jz left_v5
+jz left_check6
+jmp left_v5
+left_check6:
 load 6
 load 4
 sub
 push 2
 gt
-jz left_v6
+jz left_center
+jmp left_v6
+left_center:
 load 12
 push 0
 lt
@@ -301,6 +313,8 @@ jmp right_hit_test
 left_v6:
 push 2
 store 12
+jmp right_hit_test
+
 ; Right paddle collision: only while travelling right.
 right_hit_test:
 load 11
@@ -348,37 +362,49 @@ load 8
 sub
 push -13
 lt
-jz right_v1
+jz right_check2
+jmp right_v1
+right_check2:
 load 6
 load 8
 sub
 push -7
 lt
-jz right_v2
+jz right_check_v2
+jmp right_v2
+right_check_v2:
 load 6
 load 8
 sub
 push -2
 lt
-jz right_v3
+jz right_check_v3
+jmp right_v3
+right_check_v3:
 load 6
 load 8
 sub
 push 13
 gt
-jz right_v4
+jz right_check5
+jmp right_v4
+right_check5:
 load 6
 load 8
 sub
 push 7
 gt
-jz right_v5
+jz right_check6
+jmp right_v5
+right_check6:
 load 6
 load 8
 sub
 push 2
 gt
-jz right_v6
+jz right_center
+jmp right_v6
+right_center:
 load 12
 push 0
 lt
@@ -413,6 +439,8 @@ jmp score_test
 right_v6:
 push 2
 store 12
+jmp score_test
+
 score_test:
 ; A missed paddle lets the ball leave the screen and awards a point.
 load 5
