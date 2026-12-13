@@ -23,12 +23,10 @@ push cyan
 rect
 inkrender
 text 232 34 "CHARACTER"
-push 264
-push 66
+push 280
+push 52
 load 4
 glyphtext
-text 232 100 "< PREV"
-text 278 100 "NEXT >"
 push 230
 push 94
 push 42
@@ -41,6 +39,8 @@ push 40
 push 34
 push 33808
 fillrect
+text 232 104 "< PREV"
+text 278 104 "NEXT >"
 push 230
 push 136
 push 86
@@ -62,15 +62,15 @@ push 28
 push 63488
 fillrect
 text 258 218 "CLEAR"
-text 232 64 "MATCH:"
+text 232 76 "MATCH:"
 load 5
 push 0
 lt
 jz show_match
-text 264 76 "NONE"
+text 276 76 "NONE"
 jmp touch_frame
 show_match:
-push 270
+push 286
 push 76
 load 5
 glyphtext
@@ -97,6 +97,12 @@ jz char_row
 jmp no_press
 char_row:
 load 0
+push 230
+lt
+jz char_x_ok
+jmp no_press
+char_x_ok:
+load 0
 push 274
 lt
 jz previous_char
@@ -106,7 +112,7 @@ eq
 jz next_not_nine
 push 65
 store 4
-jmp no_press
+jmp after_press
 next_not_nine:
 load 4
 push 90
@@ -114,13 +120,13 @@ eq
 jz next_regular
 push 48
 store 4
-jmp no_press
+jmp after_press
 next_regular:
 load 4
 push 1
 add
 store 4
-jmp no_press
+jmp after_press
 previous_char:
 load 4
 push 65
@@ -128,7 +134,7 @@ eq
 jz prev_not_a
 push 57
 store 4
-jmp no_press
+jmp after_press
 prev_not_a:
 load 4
 push 48
@@ -136,13 +142,13 @@ eq
 jz prev_regular
 push 90
 store 4
-jmp no_press
+jmp after_press
 prev_regular:
 load 4
 push 1
 sub
 store 4
-jmp no_press
+jmp after_press
 no_press:
 load 3
 jz no_press_save
@@ -152,6 +158,12 @@ lt
 jz save_row
 jmp no_press_save
 save_row:
+load 0
+push 230
+lt
+jz save_x_ok
+jmp no_press_save
+save_x_ok:
 load 1
 push 166
 gt
@@ -171,6 +183,12 @@ lt
 jz match_row
 jmp no_press_match
 match_row:
+load 0
+push 230
+lt
+jz match_x_ok
+jmp no_press_match
+match_x_ok:
 load 1
 push 204
 gt
@@ -189,6 +207,12 @@ lt
 jz clear_row
 jmp after_press
 clear_row:
+load 0
+push 230
+lt
+jz clear_x_ok
+jmp after_press
+clear_x_ok:
 load 1
 push 238
 gt
