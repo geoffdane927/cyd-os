@@ -315,20 +315,33 @@ jz choose_idle
 load 1
 push 58
 lt
-jz choose_second
+jz choose_row1
+jmp choose_idle
+choose_row1:
 load 1
 push 102
 lt
-jz choose_first
-choose_second:
+jz choose_row2
+push 0
+wordpick
+store 6
+jmp choose_save
+choose_row2:
 load 1
 push 112
 lt
-jz choose_third
+jz choose_row3
 load 1
 push 156
 lt
-jz choose_second_row
+jz choose_row2_pick
+jmp choose_idle
+choose_row2_pick:
+push 1
+wordpick
+store 6
+jmp choose_save
+choose_row3:
 load 1
 push 166
 lt
@@ -336,19 +349,9 @@ jz choose_idle
 load 1
 push 210
 lt
-jz choose_third_row
+jz choose_row3_pick
 jmp choose_idle
-choose_first:
-push 0
-wordpick
-store 6
-jmp choose_save
-choose_second_row:
-push 1
-wordpick
-store 6
-jmp choose_save
-choose_third_row:
+choose_row3_pick:
 push 2
 wordpick
 store 6
