@@ -1,47 +1,51 @@
 # SD-hosted applications
 
-Apps are binary CYA2 packages stored in /APPS on the FAT32 card. App code and
-assets are not linked into the firmware.
+Apps are binary CYA2 packages stored in `/APPS` on the FAT32 card. App code
+and assets are not linked into the firmware.
 
-Build and transfer an app on Windows:
+## Included apps
 
-    py tools/cya_pack.py apps/hello.asm hello.cya
-    py tools/cydos_pc.py --port COM4 put hello.cya /APPS/hello.cya
+| Source | App | Description |
+|---|---|---|
+| `hello.asm` | Hello | Basic runtime example. |
+| `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
+| `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
+| `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
+| `dodge_drop.asm` | Dodge Drop | Drag the paddle horizontally to dodge falling blocks. |
 
-## Package format (CYA2 version 2)
+## Build and transfer on Windows
 
-All fields are little-endian. The 28-byte header is:
-- magic: 4 bytes, ASCII CYA2
-- version: u16 (2)
-- header_size: u16 (28)
-- code_offset, code_size, strings_offset, strings_size, stack_words: u32 each
+Run these commands from the repository root (replace COM4 with your CYD's port):
 
-Instructions are fixed 8-byte records: opcode u8, a u8, b u16, immediate i32.
-The string pool is NUL-terminated UTF-8. Code is capped at 32 KiB, strings at
-8 KiB, stack at 128 32-bit words, and each frame executes at most 1,600
-instructions. The packer defaults to a 64-word stack. The VM loads code and
-strings into RAM, never writes them into internal flash.
+```bat
+py tools\cya_pack.py apps\line_paint.asm line_paint.cya
+py tools\cydos_pc.py --port COM4 put line_paint.cya /APPS/line_paint.cya
 
-## Assembly operations
+py tools\cya_pack.py apps\tap_rush.asm tap_rush.cya
+py tools\cydos_pc.py --port COM4 put tap_rush.cya /APPS/tap_rush.cya
 
-push N; load V; store V; add; sub; mul; div; mod; eq; lt; gt; jmp LABEL;
-jz LABEL; dup; drop; clear COLOR; pixel; line; fillrect; rect; circle;
-text X Y "message"; touch; wait MS; tone; random MAX; time; end.
+py tools\cya_pack.py apps\dodge_drop.asm dodge_drop.cya
+py tools\cydos_pc.py --port COM4 put dodge_drop.cya /APPS/dodge_drop.cya
+```
+
+Open the CYD-OS Apps browser and tap the app to launch it. Hold the top-left
+corner of an app for about one second to return to CYD-OS.
+
+## Package/runtime reference
+
+CYA2 uses a 28-byte little-endian header and fixed 8-byte instructions. The
+string pool is NUL-terminated UTF-8. Code is capped at 32 KiB, strings at 8 KiB,
+stack at 128 32-bit words, and each frame executes at most 1,600 instructions.
+The packer defaults to a 64-word stack.
+
+Assembly operations:
+`push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
+`lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
+`fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
+`random`, `time`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
-pixel(x,y,color), line(x0,y0,x1,y1,color),
-fillrect/rect(x,y,width,height,color), circle(x,y,radius,color).
-tone consumes frequency then duration_ms. touch pushes x,y,down,pressed;
-store these in reverse order to variables 0,1,2,3. A text instruction
-encodes its string in the package string pool and emits its x/y operands.
-
-Hold the top-left corner for about one second to exit an app.
-
-## Design limits and next runtime APIs
-
-CYA2 is a compact bytecode VM, not a native C/C++ loader. It supports
-interactive 2D apps and games. Bluetooth A2DP, MP3 decoding, sprite/tilemap
-loading, floating-point math, and 3D helpers are not implemented yet. These
-belong in shared OS runtime APIs so app packages remain small. The original
-ESP32 cannot execute arbitrary SD files directly; loading arbitrary native
-code would consume scarce RAM and require a much more complex loader.
+`pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
+`fillrect/rect(x,y,width,height,color)`, and `circle(x,y,radius,color)).
+The `touch` instruction pushes x, y, down, pressed; store these in reverse
+order into variables 0, 1, 2, 3.
