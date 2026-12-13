@@ -248,7 +248,7 @@ static void runApp(const String&path){
     case CYA_INKRENDER:handwritingRender();break;
     case CYA_GLYPHTEXT:
       if(!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
-      else if(c>=32&&c<=126)tft.drawChar(a,b,(uint8_t)c,TFT_WHITE,TFT_BLACK,4);break;
+      else if(c>=32&&c<=126)tft.drawChar(a,b,(uint8_t)c,TFT_WHITE,TFT_BLACK,2);break;
     case CYA_INKCOUNT:
       if(!cyaPop(a,sp)||!cyaPush(handwritingCount((uint8_t)a),sp,h.stackWords))running=false;break;
     default:running=false;break;
