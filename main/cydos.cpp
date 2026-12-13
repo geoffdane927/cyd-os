@@ -321,6 +321,27 @@ static void runApp(const String&path){
       const char*p=cyaPathAt(strings,h.stringSize,in.imm);
       bool ok=p&&paintBmpOpen(p);if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
     }
+    case CYA_GAMEPAD:{
+      int slot=(int)in.a,field=(int)in.b;int32_t value=0;
+      ControllerPtr ctl=(slot>=0&&slot<BP32_MAX_GAMEPADS)?gamepadSlots[slot]:nullptr;
+      bool connected=ctl&&ctl->isConnected();
+      if(field==0)value=connected?1:0;
+      else if(connected){
+       switch(field){
+        case 1:value=ctl->axisX();break;case 2:value=ctl->axisY();break;
+        case 3:value=ctl->axisRX();break;case 4:value=ctl->axisRY();break;
+        case 5:value=ctl->throttle();break;case 6:value=ctl->brake();break;
+        case 7:value=ctl->buttons();break;case 8:value=ctl->dpad();break;
+        case 9:value=ctl->miscButtons();break;case 10:value=ctl->battery();break;
+        case 11:value=ctl->a();break;case 12:value=ctl->b();break;
+        case 13:value=ctl->x();break;case 14:value=ctl->y();break;
+        case 15:value=ctl->l1();break;case 16:value=ctl->r1();break;
+        case 17:value=ctl->miscStart();break;case 18:value=ctl->miscSelect();break;
+        default:value=0;break;
+       }
+      }
+      if(!cyaPush(value,sp,h.stackWords))running=false;break;
+    }
     default:running=false;break;
    }
    if(!running)break;
