@@ -1,3 +1,10 @@
 [submodule "third_party/bluepad32-template"]
 	path = third_party/bluepad32-template
 	url = https://github.com/ricardoquesada/esp-idf-arduino-bluepad32-template.git
+
+[submodule "components/TFT_eSPI"]
+	path = components/TFT_eSPI
+	url = https://github.com/Bodmer/TFT_eSPI.git
+[submodule "components/XPT2046_Touchscreen"]
+	path = components/XPT2046_Touchscreen
+	url = https://github.com/PaulStoffregen/XPT2046_Touchscreen.git
