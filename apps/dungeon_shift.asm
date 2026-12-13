@@ -1,37 +1,25 @@
-; DUNGEON SHIFT - turn-based mini dungeon crawler
-; Tap the four large direction pads to move. Collect the gold key,
-; defeat/chase the slime, then reach the exit. Potions restore health.
+; DUNGEON SHIFT - turn-based dungeon adventure
+; Tap the four direction pads. Find the key, take the potion, avoid the slime,
+; and reach the green gate. Each move gives the slime a turn.
 ; Hold top-left to exit.
 
 clear black
 text 8 6 "DUNGEON SHIFT"
 text 8 25 "FIND KEY - REACH THE GATE"
-push 1
+push 2
 store 4
-push 1
+push 2
 store 5
-push 3
+push 7
 store 6
-push 3
+push 4
 store 7
-push 0
+push 1
 store 8
 push 3
 store 9
-push 0
+push 1
 store 10
-push 3
-store 11
-push 0
-store 12
-push 0
-store 13
-push 3
-store 14
-push 0
-store 15
-push 0
-store 16
 
 draw_room:
 push 0
@@ -40,7 +28,7 @@ push 320
 push 198
 push black
 fillrect
-; room border
+; grid and room boundary
 push 12
 push 52
 push 296
@@ -65,90 +53,164 @@ push 4
 push 154
 push 8421
 fillrect
-; central pillars
-push 104
-push 92
-push 24
-push 24
+push 44
+push 52
+push 2
+push 150
 push 33808
 fillrect
-push 192
+push 80
+push 52
+push 2
+push 150
+push 33808
+fillrect
+push 116
+push 52
+push 2
+push 150
+push 33808
+fillrect
+push 152
+push 52
+push 2
+push 150
+push 33808
+fillrect
+push 188
+push 52
+push 2
+push 150
+push 33808
+fillrect
+push 224
+push 52
+push 2
+push 150
+push 33808
+fillrect
+push 260
+push 52
+push 2
+push 150
+push 33808
+fillrect
+push 12
+push 82
+push 292
+push 2
+push 33808
+fillrect
+push 12
+push 112
+push 292
+push 2
+push 33808
+fillrect
+push 12
 push 142
-push 24
-push 24
+push 292
+push 2
 push 33808
 fillrect
-; key until collected
+push 12
+push 172
+push 292
+push 2
+push 33808
+fillrect
+
+; key at grid cell 6,4
 load 8
-jz no_key
-push 6
-push 4
-push 10
+jz hide_key
+push 228
+push 157
+push 7
 push yellow
 circle
-no_key:
-; potion until used
+hide_key:
+; potion at grid cell 3,4
 load 10
-jz no_potion
-push 9
-push 4
+jz hide_potion
+push 120
+push 157
 push 7
 push cyan
 circle
-no_potion:
-; exit gate
-push 13
-push 4
-push 12
+hide_potion:
+; gate at grid cell 8,5
+push 300
+push 187
+push 10
 push green
 circle
-; slime
+; slime position: convert grid to screen
 load 6
+push 36
+mul
+push 26
+add
+store 17
 load 7
-push 10
+push 30
+mul
+push 60
+add
+store 18
+load 17
+load 18
+push 9
 push magenta
 circle
-; player
+; player position
 load 4
+push 36
+mul
+push 26
+add
+store 17
 load 5
+push 30
+mul
+push 60
+add
+store 18
+load 17
+load 18
 push 8
 push cyan
 circle
-; movement pads
+
+; direction pads
+push 70
+push 210
+push 50
+push 25
+push 10565
+fillrect
+text 84 216 "LEFT"
 push 135
-push 211
+push 210
 push 50
 push 25
 push 10565
 fillrect
+text 151 216 "UP"
+push 200
+push 210
+push 50
+push 25
+push 10565
+fillrect
+text 213 216 "RIGHT"
 push 135
-push 211
-push 50
-push 25
-push 10565
-rect
-text 155 216 "UP"
-push 75
-push 211
+push 180
 push 50
 push 25
 push 10565
 fillrect
-text 91 216 "LEFT"
-push 195
-push 211
-push 50
-push 25
-push 10565
-fillrect
-text 207 216 "RIGHT"
-push 135
-push 181
-push 50
-push 25
-push 10565
-fillrect
-text 154 188 "DOWN"
+text 151 186 "DOWN"
+; health bar
 text 12 42 "HP"
 load 9
 push 8
@@ -162,47 +224,49 @@ push red
 fillrect
 text 228 42 "KEY"
 load 8
-jz key_status
+jz key_yes
 text 260 42 "NO"
-jmp room_input
-key_status:
+jmp get_input
+key_yes:
 text 260 42 "YES"
-room_input:
+
+get_input:
 touch
 store 3
 store 2
 store 1
 store 0
 load 3
-jz room_wait
-; identify one of four controls
+jz input_wait
+; lower row selects left/up/right; upper row selects down
 load 1
 push 210
 lt
-jz check_down
+jz lower_row
 load 0
-push 135
+push 125
 lt
 jz move_left
 load 0
-push 185
-gt
-jz move_right
-jmp room_wait
-check_down:
-load 1
-push 180
-lt
-jz room_wait
-load 0
-push 135
-lt
-jz move_left
-load 0
-push 185
+push 195
 gt
 jz move_right
 jmp move_up
+lower_row:
+load 1
+push 180
+lt
+jz input_wait
+load 0
+push 125
+lt
+jz input_wait
+load 0
+push 195
+gt
+jz input_wait
+jmp move_down
+
 move_left:
 load 4
 push 1
@@ -242,8 +306,9 @@ load 5
 push 1
 add
 store 5
+
 player_turn:
-; key tile at (6,4)
+; collect gold key at (6,4)
 load 4
 push 6
 eq
@@ -255,8 +320,9 @@ jz potion_check
 push 0
 store 8
 potion_check:
+; collect one healing potion at (3,4)
 load 4
-push 9
+push 3
 eq
 jz enemy_turn
 load 5
@@ -268,11 +334,18 @@ jz enemy_turn
 push 0
 store 10
 load 9
+push 3
+gt
+jz heal_one
+jmp enemy_turn
+heal_one:
+load 9
 push 1
 add
 store 9
+
 enemy_turn:
-; slime moves one tile toward player on each move
+; slime moves one grid step toward player on each turn
 load 6
 load 4
 lt
@@ -300,18 +373,17 @@ load 7
 push 1
 sub
 store 7
-jmp enemy_hit
+jmp slime_contact
 slime_y_down:
 load 7
 load 5
 gt
-jz enemy_hit
+jz slime_contact
 load 7
 push 1
 add
 store 7
-enemy_hit:
-; if slime reaches player, lose one HP and reset slime
+slime_contact:
 load 6
 load 4
 eq
@@ -326,32 +398,34 @@ sub
 store 9
 push 7
 store 6
-push 3
+push 4
 store 7
 gate_check:
+; gate only opens when key has been collected
 load 4
-push 13
+push 8
 eq
-jz room_wait
+jz input_wait
 load 5
-push 4
+push 5
 eq
-jz room_wait
+jz input_wait
 load 8
 jz victory
-jmp room_wait
+jmp input_wait
+
 victory:
 clear black
-text 92 74 "DUNGEON CLEARED"
-text 62 110 "THE KEY FITS!"
+text 82 76 "DUNGEON CLEARED"
+text 62 112 "YOU FOUND THE EXIT"
 text 60 178 "HOLD TOP LEFT TO EXIT"
 end
-room_wait:
+input_wait:
 load 9
 push 0
 gt
 jz defeated
-wait 100
+wait 90
 jmp draw_room
 defeated:
 clear black
