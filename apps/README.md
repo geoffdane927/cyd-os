@@ -16,7 +16,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | `starfall_defender.asm` | Starfall Defender | Auto-firing space shooter: steer your ship, destroy two descending drones, build a score, and survive with three hull points. |
 | `breakout_deluxe.asm` | Breakout Deluxe | Paddle-and-ball brick breaker with six destructible blocks, lives, score, and progressively faster levels. |
 | `dungeon_shift.asm` | Dungeon Shift | Turn-based dungeon crawler: navigate a grid, collect a key and healing potion, evade a pursuing slime, and reach the exit. |
-| `pong_classic.asm` | Pong Classic | Touch-controlled Pong with impact-angle physics, rally acceleration, a beatable CPU, and a steady non-flashing court; first to five points wins. |
+| `pong_classic.asm` | Pong Classic | Touch-controlled Pong with impact-angle physics, rally acceleration, a predictive but beatable CPU, and a steady non-flashing court; first to five points wins. |
 | `fruit_slice.asm` | Fruit Slice | Swipe through randomly sized waves of one to three filled, randomly colored fruits; black bombs are harmless if they fall, missed fruit costs a life, and slicing a bomb ends the game immediately. |
 
 ## Build and transfer on Windows
