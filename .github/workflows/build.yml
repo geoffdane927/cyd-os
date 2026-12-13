@@ -33,12 +33,11 @@ jobs:
           assert struct.unpack_from("<II", configured, 28) == (8000, 3)
           PY
           mkdir -p dist/APPS
-          python tools/cya_pack.py apps/hello.asm dist/APPS/hello.cya
-          python tools/cya_pack.py apps/file_demo.asm dist/APPS/file_demo.cya
-          python tools/cya_pack.py apps/touch_paint.asm dist/APPS/touch_paint.cya
-          python tools/cya_pack.py apps/notepad.asm dist/APPS/notepad.cya
-          python tools/cya_pack.py apps/line_paint.asm dist/APPS/line_paint.cya
-          python tools/cya_pack.py apps/gamepad_test.asm dist/APPS/gamepad_test.cya
+          for source in apps/*.asm; do
+            name="$(basename "$source" .asm)"
+            python tools/cya_pack.py "$source" "dist/APPS/$name.cya"
+          done
+          cp apps/README.md dist/APPS/README.txt
       - run: pio run -e cyd_2432s024r
       - name: Assemble distributable bundle
         run: cp .pio/build/cyd_2432s024r/firmware.bin dist/firmware.bin
