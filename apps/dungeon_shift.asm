@@ -349,39 +349,39 @@ enemy_turn:
 load 6
 load 4
 lt
-jz slime_left
+jz slime_x_greater
 load 6
 push 1
-sub
+add
 store 6
 jmp slime_y
-slime_left:
+slime_x_greater:
 load 6
 load 4
 gt
 jz slime_y
 load 6
 push 1
-add
+sub
 store 6
 slime_y:
 load 7
 load 5
 lt
-jz slime_y_down
+jz slime_y_greater
 load 7
 push 1
-sub
+add
 store 7
 jmp slime_contact
-slime_y_down:
+slime_y_greater:
 load 7
 load 5
 gt
 jz slime_contact
 load 7
 push 1
-add
+sub
 store 7
 slime_contact:
 load 6
