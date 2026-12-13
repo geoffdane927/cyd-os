@@ -1260,50 +1260,48 @@ random 6
 dup
 push 0
 eq
-jz 27_color_0
-dup
-push 1
-eq
-jz 27_color_1
-dup
-push 2
-eq
-jz 27_color_2
-dup
-push 3
-eq
-jz 27_color_3
-dup
-push 4
-eq
-jz 27_color_4
-jmp 27_color_5
-27_color_0:
+jz 27_check_1
 drop
 push 63488
 store 27
 jmp 27_color_done
-27_color_1:
+27_check_1:
+dup
+push 1
+eq
+jz 27_check_2
 drop
 push 64768
 store 27
 jmp 27_color_done
-27_color_2:
+27_check_2:
+dup
+push 2
+eq
+jz 27_check_3
 drop
 push 65504
 store 27
 jmp 27_color_done
-27_color_3:
+27_check_3:
+dup
+push 3
+eq
+jz 27_check_4
 drop
 push 2016
 store 27
 jmp 27_color_done
-27_color_4:
+27_check_4:
+dup
+push 4
+eq
+jz 27_check_5
 drop
 push 2047
 store 27
 jmp 27_color_done
-27_color_5:
+27_check_5:
 drop
 push 63519
 store 27
@@ -1312,50 +1310,48 @@ random 6
 dup
 push 0
 eq
-jz 28_color_0
-dup
-push 1
-eq
-jz 28_color_1
-dup
-push 2
-eq
-jz 28_color_2
-dup
-push 3
-eq
-jz 28_color_3
-dup
-push 4
-eq
-jz 28_color_4
-jmp 28_color_5
-28_color_0:
+jz 28_check_1
 drop
 push 63488
 store 28
 jmp 28_color_done
-28_color_1:
+28_check_1:
+dup
+push 1
+eq
+jz 28_check_2
 drop
 push 64768
 store 28
 jmp 28_color_done
-28_color_2:
+28_check_2:
+dup
+push 2
+eq
+jz 28_check_3
 drop
 push 65504
 store 28
 jmp 28_color_done
-28_color_3:
+28_check_3:
+dup
+push 3
+eq
+jz 28_check_4
 drop
 push 2016
 store 28
 jmp 28_color_done
-28_color_4:
+28_check_4:
+dup
+push 4
+eq
+jz 28_check_5
 drop
 push 2047
 store 28
 jmp 28_color_done
-28_color_5:
+28_check_5:
 drop
 push 63519
 store 28
@@ -1364,50 +1360,48 @@ random 6
 dup
 push 0
 eq
-jz 29_color_0
-dup
-push 1
-eq
-jz 29_color_1
-dup
-push 2
-eq
-jz 29_color_2
-dup
-push 3
-eq
-jz 29_color_3
-dup
-push 4
-eq
-jz 29_color_4
-jmp 29_color_5
-29_color_0:
+jz 29_check_1
 drop
 push 63488
 store 29
 jmp 29_color_done
-29_color_1:
+29_check_1:
+dup
+push 1
+eq
+jz 29_check_2
 drop
 push 64768
 store 29
 jmp 29_color_done
-29_color_2:
+29_check_2:
+dup
+push 2
+eq
+jz 29_check_3
 drop
 push 65504
 store 29
 jmp 29_color_done
-29_color_3:
+29_check_3:
+dup
+push 3
+eq
+jz 29_check_4
 drop
 push 2016
 store 29
 jmp 29_color_done
-29_color_4:
+29_check_4:
+dup
+push 4
+eq
+jz 29_check_5
 drop
 push 2047
 store 29
 jmp 29_color_done
-29_color_5:
+29_check_5:
 drop
 push 63519
 store 29
