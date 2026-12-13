@@ -1,3 +1,33 @@
+## CYA2 compatibility and CYA3 performance settings
+
+The original **CYA2** package format remains supported unchanged. Existing
+version-2 packages continue to run with the original 1,600-instruction-per-frame
+limit and 16 ms frame pacing.
+
+New packages can opt into the **CYA3** extended header by placing settings at
+the very top of the assembly source, before labels or instructions:
+
+```asm
+.speed 8000
+.option fastdraw
+.option uncapped
+```
+
+- `.speed N` sets the maximum VM instructions executed per frame (1–12000).
+  It increases the amount of game logic allowed each frame; it does not change
+  the speed of an individual instruction. Default: 1,600.
+- `.option fastdraw` wraps the frame's drawing commands in a shared TFT write
+  transaction to reduce SPI transaction overhead. Disabled by default.
+- `.option uncapped` removes the default 16 ms frame delay. The runtime still
+  yields to FreeRTOS each frame so Bluetooth and OS services can run. Disabled
+  by default.
+
+A CYA3 header is emitted only when at least one setting is specified. Omitted
+settings retain their old behavior. The firmware accepts both CYA2 and CYA3,
+so old SD-card apps remain usable without rebuilding.
+
+---
+
 # SD-hosted applications
 
 Apps are binary CYA2 packages stored in `/APPS` on the FAT32 card. App code
