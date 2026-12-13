@@ -9,7 +9,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | Source | App | Description |
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
-| `handwriting_lab.asm` | Handwriting Lab | Sequential lowercase tutor (two samples per letter) plus a word notepad with add, space, backspace, and clear. Uses normalized handwriting templates in the shared SD-card dictionary. |
+| `handwriting_lab.asm` | Handwriting Lab | Sequential lowercase tutor (two samples per letter) plus a word notepad with add, closest-word lookup, space, backspace, and clear. Includes an alphabetically sorted embedded starter dictionary; closest spelling wins, with alphabetical tie-breaking. Uses normalized handwriting templates in the shared SD-card dictionary. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
@@ -89,4 +89,4 @@ The shared CYA2 handwriting operations are:
 
 New samples and input strokes are normalized to a centered 16x16 glyph before matching. Recognition checks small one-pixel shifts to tolerate slight alignment differences. The notepad builds words by recognizing one separately written letter at a time; it is not continuous cursive word segmentation.
 
-Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. This is a lightweight template recognizer, not a pretrained neural network.
+Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 55 common words. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. The current CYA2 runtime has no generic SD-file read instruction, so a larger dictionary requires recompiling the app with more embedded entries (not a firmware update). This is a lightweight template recognizer, not a pretrained neural network.
