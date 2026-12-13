@@ -21,7 +21,7 @@ String currentPath="/", toastText;
 uint32_t toastUntil=0;
 struct Affine {float a,b,c,d,e,f;} tm;
 
-static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0;}
+static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0&&p.indexOf('\0')<0;}
 static void toast(const String&s){toastText=s;toastUntil=millis()+1800;}
 static void header(const String&s){tft.fillRect(0,0,W,30,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString(fileView?"< BACK":"CYD-OS",8,8,2);tft.setTextColor(theme.accent2,theme.bar);tft.drawRightString(s,W-8,8,2);}
 static bool solve3(float m[3][4],float o[3]){
@@ -72,9 +72,13 @@ enum CyaOpcode : uint8_t {
  CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
  CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
  CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
- CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34
+ CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34,CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44
 };
 static int32_t cyaStack[128],cyaVars[32];
+static File cyaAppFile;
+static bool cyaAppFileOpen=false;
+static uint32_t cyaBytesWritten=0;
+static constexpr uint32_t CYA_WRITE_BUDGET=512u*1024u;
 static bool cyaPop(int32_t&v,int&sp){if(sp<=0)return false;v=cyaStack[--sp];return true;}
 static bool cyaPush(int32_t v,int&sp,int cap){if(sp>=cap)return false;cyaStack[sp++]=v;return true;}
 static int32_t cyaArithmetic(uint8_t op,int32_t a,int32_t b){
@@ -187,6 +191,9 @@ static int handwritingDistance(const uint8_t variants[9][32],const uint8_t*b){
 static void handwritingRender(){
  for(int gy=0;gy<16;gy++){int gx=0;while(gx<16){unsigned bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7)))){gx++;continue;}int start=gx;while(gx<16){bit=(unsigned)gy*16u+(unsigned)gx;if(!(handwritingBits[bit>>3]&(1u<<(bit&7))))break;gx++;}tft.fillRect(12+start*13,58+gy*10,(gx-start)*13-2,9,TFT_WHITE);}}
 }
+static const char* cyaPathAt(const char* strings,uint32_t size,int32_t offset){
+ if(offset<0||(uint32_t)offset>=size)return nullptr;const char*p=strings+offset;size_t remain=size-(uint32_t)offset;if(!memchr(p,0,remain))return nullptr;String path(p);if(!safePath(path)||path=="/")return nullptr;return p;
+}
 static void runApp(const String&path){
  if(!safePath(path)||!path.endsWith(".cya")||!sdReady){toast("Invalid SD app");return;}
  File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}
@@ -202,7 +209,7 @@ static void runApp(const String&path){
  bool loaded=f.seek(h.codeOffset)&&f.read(code,h.codeSize)==h.codeSize&&f.seek(h.stringOffset)&&f.read((uint8_t*)strings,h.stringSize)==h.stringSize;
  f.close();if(!loaded){free(code);free(strings);toast("App read failed");return;}strings[h.stringSize]=0;
  const uint32_t count=h.codeSize/sizeof(CyaInstruction);uint32_t pc=0,wake=0,lastFrame=millis();int sp=0;bool running=true,downPrev=false;uint32_t holdStart=0;
- memset(cyaVars,0,sizeof(cyaVars));memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;tft.fillScreen(TFT_BLACK);
+ memset(cyaVars,0,sizeof(cyaVars));memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;if(cyaAppFileOpen){cyaAppFile.close();cyaAppFileOpen=false;}cyaBytesWritten=0;tft.fillScreen(TFT_BLACK);
  while(running){
   int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
   if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
@@ -254,6 +261,48 @@ static void runApp(const String&path){
       else if(c>=32&&c<=126)tft.drawChar(a,b,(uint8_t)c,TFT_WHITE,TFT_BLACK,2);break;
     case CYA_INKCOUNT:
       if(!cyaPop(a,sp)||!cyaPush(handwritingCount((uint8_t)a),sp,h.stackWords))running=false;break;
+    case CYA_FILEOPEN:{
+      const char*p=cyaPathAt(strings,h.stringSize,in.imm);bool ok=false;
+      if(p&&in.a<=2&&sdReady){
+       if(cyaAppFileOpen){cyaAppFile.close();cyaAppFileOpen=false;}
+       String path(p);
+       if(in.a==0)cyaAppFile=SD.open(path,FILE_READ);
+       else if(in.a==1){if(SD.exists(path))SD.remove(path);cyaAppFile=SD.open(path,FILE_WRITE);}
+       else cyaAppFile=SD.open(path,FILE_APPEND);
+       cyaAppFileOpen=(bool)cyaAppFile;ok=cyaAppFileOpen;
+      }
+      if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
+    }
+    case CYA_FILEREAD:{
+      int32_t value=-1;if(cyaAppFileOpen&&cyaAppFile&&cyaAppFile.available())value=cyaAppFile.read();
+      if(!cyaPush(value,sp,h.stackWords))running=false;break;
+    }
+    case CYA_FILEWRITE:{
+      if(!cyaPop(a,sp)){running=false;break;}
+      bool ok=cyaAppFileOpen&&cyaAppFile&&cyaBytesWritten<CYA_WRITE_BUDGET&&cyaAppFile.write((uint8_t)a)==1;
+      if(ok)cyaBytesWritten++;
+      if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
+    }
+    case CYA_FILECLOSE:
+      if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}break;
+    case CYA_FILESIZE:{
+      int32_t size=(cyaAppFileOpen&&cyaAppFile)?(int32_t)min((uint32_t)cyaAppFile.size(),(uint32_t)INT32_MAX):-1;
+      if(!cyaPush(size,sp,h.stackWords))running=false;break;
+    }
+    case CYA_FILESEEK:
+      if(!cyaPop(a,sp))running=false;
+      else if(!cyaPush((cyaAppFileOpen&&cyaAppFile&&a>=0&&cyaAppFile.seek((uint32_t)a,SeekSet))?1:0,sp,h.stackWords))running=false;break;
+    case CYA_FILEEXISTS:case CYA_FILEDELETE:case CYA_FILEMKDIR:{
+      const char*p=cyaPathAt(strings,h.stringSize,in.imm);bool ok=false;
+      if(p&&sdReady){String path(p);
+       if(in.op==CYA_FILEEXISTS)ok=SD.exists(path);
+       else if(in.op==CYA_FILEDELETE)ok=SD.exists(path)&&SD.remove(path);
+       else ok=SD.exists(path)?false:SD.mkdir(path);
+      }
+      if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;break;
+    }
+    case CYA_FILEFLUSH:
+      if(!cyaPush((cyaAppFileOpen&&cyaAppFile&&cyaAppFile.flush())?1:0,sp,h.stackWords))running=false;break;
     default:running=false;break;
    }
    if(!running)break;
@@ -262,7 +311,7 @@ static void runApp(const String&path){
   }
   uint32_t elapsed=millis()-frameStart;if(elapsed<16)delay(16-elapsed);
  }
- noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
+ if(cyaAppFileOpen){cyaAppFile.flush();cyaAppFile.close();cyaAppFileOpen=false;}noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
 static void settings(){
  tft.fillScreen(theme.bg);header("Settings");
