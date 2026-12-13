@@ -38,10 +38,10 @@ def assemble(src):
    if len(a)!=2: raise ValueError("fileopen syntax: fileopen \"/path\" read|write|append")
    modes={"read":0,"write":1,"append":2}
    if a[1].lower() not in modes: raise ValueError("fileopen mode must be read, write, or append")
-   x=modes[a[1].lower()]; off=len(strings); strings.extend(a[0].encode("utf-8")+b"\\0"); imm=off
+   x=modes[a[1].lower()]; off=len(strings); strings.extend(a[0].encode("utf-8")+b"\0"); imm=off
   elif op in ("fileexists","filedelete","filemkdir"):
    if len(a)!=1: raise ValueError(op+" syntax: "+op+' "/path"')
-   off=len(strings); strings.extend(a[0].encode("utf-8")+b"\\0"); imm=off
+   off=len(strings); strings.extend(a[0].encode("utf-8")+b"\0"); imm=off
   elif op=="text":
    if len(a)!=3: raise ValueError('text syntax: text X Y "message"')
    x0,y0=num(a[0]),num(a[1]); off=len(strings); strings.extend(a[2].encode("utf-8")+b"\0")
