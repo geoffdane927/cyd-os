@@ -25,6 +25,10 @@ text 232 48 "SAMPLE"
 load 4
 inkcount
 store 5
+load 5
+push 2
+lt
+jz train_advance
 push 280
 push 68
 load 5
