@@ -115,7 +115,7 @@ load 6
 lt
 jz ai_check_up
 load 8
-push 3
+push 2
 add
 store 8
 jmp ball_move
@@ -125,7 +125,7 @@ load 6
 gt
 jz ball_move
 load 8
-push 3
+push 2
 sub
 store 8
 
@@ -173,9 +173,9 @@ load 4
 push 22
 sub
 lt
-jz left_paddle_high
+jz left_paddle_top_ok
 jmp right_paddle_check
-left_paddle_high:
+left_paddle_top_ok:
 load 6
 load 4
 push 22
@@ -216,9 +216,9 @@ load 8
 push 22
 sub
 lt
-jz right_paddle_high
+jz right_paddle_top_ok
 jmp score_check
-right_paddle_high:
+right_paddle_top_ok:
 load 6
 load 8
 push 22
