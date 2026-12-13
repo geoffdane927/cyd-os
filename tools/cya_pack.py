@@ -34,6 +34,9 @@ def assemble(src):
   elif op in ("jmp","jz"):
    if len(a)!=1 or a[0] not in labels: raise ValueError("unknown label "+str(a))
    imm=labels[a[0]]
+  elif op=="canvasclear":
+   if len(a)!=1: raise ValueError("canvasclear needs a color")
+   imm=num(a[0])
   elif op in ("bmpsave","bmpopen"):
    if len(a)!=1: raise ValueError(op+' syntax: '+op+' "/path.bmp"')
    off=len(strings); strings.extend(a[0].encode("utf-8")+b"\0"); imm=off
