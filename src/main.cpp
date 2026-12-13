@@ -215,19 +215,14 @@ struct HandwritingWordNNHeader { char magic[4]; uint16_t width,height,classes; }
 static bool handwritingWordNNLoaded=false;
 static int handwritingWordNNState=0;
 static HandwritingWordNNHeader handwritingWordNNHeader;
-static float wordNNConv1W[72],wordNNConv1B[8],wordNNConv2W[1152],wordNNConv2B[16];
-static float wordNNTemporalW[2560],wordNNTemporalB[32],wordNNOutputW[864],wordNNOutputB[27];
-static float wordNNConv1[8*32*80],wordNNSequence[16*80],wordNNTemporal[32*80],wordNNInput[64*160];
+static float wordNNTemporalW[16*8*5],wordNNTemporalB[16],wordNNOutputW[27*16],wordNNOutputB[27];
+static float wordNNTemporal[16*80];
 static bool handwritingWordNNLoad(){
  if(handwritingWordNNLoaded)return true;
  if(handwritingWordNNState<0||!sdReady||!SD.exists("/DATA/HANDWRITING.WN"))return false;
  File f=SD.open("/DATA/HANDWRITING.WN",FILE_READ);if(!f)return false;
  bool ok=f.read((uint8_t*)&handwritingWordNNHeader,sizeof(handwritingWordNNHeader))==sizeof(handwritingWordNNHeader);
  ok=ok&&memcmp(handwritingWordNNHeader.magic,"HNW1",4)==0&&handwritingWordNNHeader.width==160&&handwritingWordNNHeader.height==64&&handwritingWordNNHeader.classes==27;
- if(ok)ok=f.read((uint8_t*)wordNNConv1W,sizeof(wordNNConv1W))==sizeof(wordNNConv1W);
- if(ok)ok=f.read((uint8_t*)wordNNConv1B,sizeof(wordNNConv1B))==sizeof(wordNNConv1B);
- if(ok)ok=f.read((uint8_t*)wordNNConv2W,sizeof(wordNNConv2W))==sizeof(wordNNConv2W);
- if(ok)ok=f.read((uint8_t*)wordNNConv2B,sizeof(wordNNConv2B))==sizeof(wordNNConv2B);
  if(ok)ok=f.read((uint8_t*)wordNNTemporalW,sizeof(wordNNTemporalW))==sizeof(wordNNTemporalW);
  if(ok)ok=f.read((uint8_t*)wordNNTemporalB,sizeof(wordNNTemporalB))==sizeof(wordNNTemporalB);
  if(ok)ok=f.read((uint8_t*)wordNNOutputW,sizeof(wordNNOutputW))==sizeof(wordNNOutputW);
@@ -241,47 +236,37 @@ static bool handwritingWordNNRecognize(String&result){
  int minX=160,minY=64,maxX=-1,maxY=-1;
  for(int y=0;y<64;y++)for(int x=0;x<160;x++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}}
  if(maxX<minX||maxY<minY)return false;
- memset(wordNNInput,0,sizeof(wordNNInput));
  int bw=maxX-minX+1,bh=maxY-minY+1;
  float scale=min(156.0f/(float)bw,56.0f/(float)bh);
  int tw=max(1,(int)(bw*scale)),th=max(1,(int)(bh*scale));
  int ox=(160-tw)/2,oy=(64-th)/2;
- for(int y=0;y<th;y++)for(int x=0;x<tw;x++){
-  int sx=minX+(x*bw)/tw,sy=minY+(y*bh)/th;unsigned k=(unsigned)sy*160u+(unsigned)sx;
-  if(handwritingWordBits[k>>3]&(1u<<(k&7)))wordNNInput[(oy+y)*160+ox+x]=1.0f;
- }
- for(int oc=0;oc<8;oc++)for(int y=0;y<32;y++)for(int x=0;x<80;x++){
-  float sum=wordNNConv1B[oc];
-  for(int ky=0;ky<3;ky++)for(int kx=0;kx<3;kx++){int iy=y*2+ky-1,ix=x*2+kx-1;if(iy>=0&&iy<64&&ix>=0&&ix<160)sum+=wordNNInput[iy*160+ix]*wordNNConv1W[oc*9+ky*3+kx];}
-  wordNNConv1[(oc*32+y)*80+x]=sum>0.0f?sum:0.0f;
- }
- for(int oc=0;oc<16;oc++)for(int x=0;x<80;x++){
-  float total=0.0f;
-  for(int y=0;y<16;y++){
-   float sum=wordNNConv2B[oc];
-   for(int ic=0;ic<8;ic++)for(int ky=0;ky<3;ky++)for(int kx=0;kx<3;kx++){
-    int iy=y*2+ky-1,ix=x+kx-1;
-    if(iy>=0&&iy<32&&ix>=0&&ix<80)sum+=wordNNConv1[(ic*32+iy)*80+ix]*wordNNConv2W[((oc*8+ic)*3+ky)*3+kx];
-   }
-   total+=(sum>0.0f?sum:0.0f);
-  }
-  wordNNSequence[oc*80+x]=total/16.0f;
- }
- for(int oc=0;oc<32;oc++)for(int x=0;x<80;x++){
+ // The model's eight vertical features are average ink density in 8-row bands.
+ // Two adjacent horizontal pixels form one of its 80 time steps.
+ for(int oc=0;oc<16;oc++)for(int t=0;t<80;t++){
   float sum=wordNNTemporalB[oc];
-  for(int ic=0;ic<16;ic++)for(int k=0;k<5;k++){int ix=x+k-2;if(ix>=0&&ix<80)sum+=wordNNSequence[ic*80+ix]*wordNNTemporalW[(oc*16+ic)*5+k];}
-  wordNNTemporal[oc*80+x]=sum>0.0f?sum:0.0f;
+  for(int ic=0;ic<8;ic++)for(int k=0;k<5;k++){
+   int ti=t+k-2;if(ti<0||ti>=80)continue;
+   float feature=0.0f;
+   for(int dx=0;dx<2;dx++)for(int dy=0;dy<8;dy++){
+    int px=ti*2+dx,py=ic*8+dy;
+    if(px<ox||px>=ox+tw||py<oy||py>=oy+th)continue;
+    int sx=minX+((px-ox)*bw)/tw,sy=minY+((py-oy)*bh)/th;
+    unsigned bit=(unsigned)sy*160u+(unsigned)sx;
+    if(handwritingWordBits[bit>>3]&(1u<<(bit&7)))feature+=1.0f/16.0f;
+   }
+   sum+=feature*wordNNTemporalW[(oc*8+ic)*5+k];
+  }
+  wordNNTemporal[oc*80+t]=sum>0.0f?sum:0.0f;
  }
  result="";int previous=0;
- for(int x=0;x<80;x++){
+ for(int t=0;t<80;t++){
   int best=0;float bestScore=-3.4e38f;
-  for(int c=0;c<27;c++){float score=wordNNOutputB[c];for(int h=0;h<32;h++)score+=wordNNTemporal[h*80+x]*wordNNOutputW[c*32+h];if(score>bestScore){bestScore=score;best=c;}}
+  for(int c=0;c<27;c++){float score=wordNNOutputB[c];for(int h=0;h<16;h++)score+=wordNNTemporal[h*80+t]*wordNNOutputW[c*16+h];if(score>bestScore){bestScore=score;best=c;}}
   if(best&&best!=previous&&result.length()<24)result+=(char)('a'+best-1);
   previous=best;
  }
  return result.length()>0;
 }
-
 static int handwritingMatchBits(const uint8_t*source){
  int neural=handwritingNNClassify(source);
  if(neural>=0)return neural;

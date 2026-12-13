@@ -188,10 +188,10 @@ buttons have separate hit areas. Only the first three suggestions are displayed.
 ## Whole-word neural handwriting model (IAM + CTC)
 
 The optional HNW1 model reads the complete word bitmap without splitting it into
-individual letters. It is a compact CNN plus temporal convolution trained with
+individual letters. It is a tiny temporal convolution network trained with
 Connectionist Temporal Classification (CTC), with blank/a-z outputs. Train on a
 PC; the CYD loads the exported model from /DATA/HANDWRITING.WN. The model is
-about 19 KiB. HNN1 and HWR1 remain available as fallbacks.
+about 4.5 KiB. HNN1 and HWR1 remain available as fallbacks.
 
 Download the IAM Handwriting Database word-image archive and its words.txt
 annotations from the official IAM source. Extract it so the paths look like:

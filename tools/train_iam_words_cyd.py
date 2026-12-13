@@ -79,14 +79,12 @@ class WordCTC(nn.Module):
     """160x64 bitmap -> 80 time steps -> blank/a-z logits."""
     def __init__(self):
         super().__init__()
-        self.conv1 = nn.Conv2d(1, 8, 3, stride=(2, 2), padding=1)
-        self.conv2 = nn.Conv2d(8, 16, 3, stride=(2, 1), padding=1)
-        self.temporal = nn.Conv1d(16, 32, 5, padding=2)
-        self.output = nn.Linear(32, CLASSES)
+        self.temporal = nn.Conv1d(8, 16, 5, padding=2)
+        self.output = nn.Linear(16, CLASSES)
 
     def forward(self, x):
-        x = torch.relu(self.conv1(x))
-        x = torch.relu(self.conv2(x)).mean(dim=2)
+        # Average-pool each 8-pixel-high band and each 2-pixel-wide pair.
+        x = torch.nn.functional.avg_pool2d(x, kernel_size=(8, 2), stride=(8, 2)).squeeze(1)
         x = torch.relu(self.temporal(x)).transpose(1, 2)
         return self.output(x).log_softmax(dim=2).transpose(0, 1)
 
@@ -94,8 +92,7 @@ def export_hnw1(model: WordCTC, output: Path):
     state = model.cpu().state_dict()
     with output.open("wb") as f:
         f.write(struct.pack("<4sHHH", b"HNW1", WIDTH, HEIGHT, CLASSES))
-        for name in ("conv1.weight", "conv1.bias", "conv2.weight", "conv2.bias",
-                     "temporal.weight", "temporal.bias", "output.weight", "output.bias"):
+        for name in ("temporal.weight", "temporal.bias", "output.weight", "output.bias"):
             values = state[name].detach().numpy().astype("<f4", copy=False)
             f.write(values.tobytes(order="C"))
     print(f"Exported {output} ({output.stat().st_size:,} bytes)")
