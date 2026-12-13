@@ -10,43 +10,12 @@ push 3
 store 4
 push 0
 store 5
-; Object variables: x,y,vy,type,active
-push 60
-store 6
-push 226
-store 7
-push -12
-store 8
-push 0
-store 9
-push 1
-store 10
-push 160
-store 11
-push 226
-store 12
-push -14
-store 13
-push 0
-store 14
-push 1
-store 15
-push 260
-store 16
-push 226
-store 17
-push -11
-store 18
-push 0
-store 19
-push 1
-store 20
+; Objects are initialized by spawn_group. Touch history starts at zero.
 push 0
 store 21
 push 0
 store 22
-push 0
-store 23
+jmp spawn_group
 
 fruit_frame:
 push 0
@@ -114,64 +83,74 @@ jz object1_miss
 load 21
 load 0
 lt
-jz object1_xrev
+jz object1_x_reverse
+load 6
 load 21
 push 24
 sub
+lt
+jz object1_x_lower_ok
+jmp object1_miss
+object1_x_lower_ok:
 load 6
-gt
-jz object1_miss
 load 0
 push 24
 add
+gt
+jz object1_y_test
+jmp object1_miss
+object1_x_reverse:
 load 6
-lt
-jz object1_miss
-jmp object1_ytest
-object1_xrev:
 load 0
 push 24
 sub
+lt
+jz object1_x_upper_ok
+jmp object1_miss
+object1_x_upper_ok:
 load 6
-gt
-jz object1_miss
 load 21
 push 24
 add
-load 6
-lt
-jz object1_miss
-object1_ytest:
+gt
+jz object1_y_test
+jmp object1_miss
+object1_y_test:
 load 22
 load 1
 lt
-jz object1_yrev
+jz object1_y_reverse
+load 7
 load 22
 push 24
 sub
+lt
+jz object1_y_lower_ok
+jmp object1_miss
+object1_y_lower_ok:
 load 7
-gt
-jz object1_miss
 load 1
 push 24
 add
+gt
+jz object1_hit
+jmp object1_miss
+object1_y_reverse:
 load 7
-lt
-jz object1_miss
-jmp object1_hit
-object1_yrev:
 load 1
 push 24
 sub
+lt
+jz object1_y_upper_ok
+jmp object1_miss
+object1_y_upper_ok:
 load 7
-gt
-jz object1_miss
 load 22
 push 24
 add
-load 7
-lt
-jz object1_miss
+gt
+jz object1_hit
+jmp object1_miss
 object1_hit:
 load 9
 push 1
@@ -253,64 +232,74 @@ jz object2_miss
 load 21
 load 0
 lt
-jz object2_xrev
+jz object2_x_reverse
+load 11
 load 21
 push 24
 sub
+lt
+jz object2_x_lower_ok
+jmp object2_miss
+object2_x_lower_ok:
 load 11
-gt
-jz object2_miss
 load 0
 push 24
 add
+gt
+jz object2_y_test
+jmp object2_miss
+object2_x_reverse:
 load 11
-lt
-jz object2_miss
-jmp object2_ytest
-object2_xrev:
 load 0
 push 24
 sub
+lt
+jz object2_x_upper_ok
+jmp object2_miss
+object2_x_upper_ok:
 load 11
-gt
-jz object2_miss
 load 21
 push 24
 add
-load 11
-lt
-jz object2_miss
-object2_ytest:
+gt
+jz object2_y_test
+jmp object2_miss
+object2_y_test:
 load 22
 load 1
 lt
-jz object2_yrev
+jz object2_y_reverse
+load 12
 load 22
 push 24
 sub
+lt
+jz object2_y_lower_ok
+jmp object2_miss
+object2_y_lower_ok:
 load 12
-gt
-jz object2_miss
 load 1
 push 24
 add
+gt
+jz object2_hit
+jmp object2_miss
+object2_y_reverse:
 load 12
-lt
-jz object2_miss
-jmp object2_hit
-object2_yrev:
 load 1
 push 24
 sub
+lt
+jz object2_y_upper_ok
+jmp object2_miss
+object2_y_upper_ok:
 load 12
-gt
-jz object2_miss
 load 22
 push 24
 add
-load 12
-lt
-jz object2_miss
+gt
+jz object2_hit
+jmp object2_miss
 object2_hit:
 load 14
 push 1
@@ -392,64 +381,74 @@ jz object3_miss
 load 21
 load 0
 lt
-jz object3_xrev
+jz object3_x_reverse
+load 16
 load 21
 push 24
 sub
+lt
+jz object3_x_lower_ok
+jmp object3_miss
+object3_x_lower_ok:
 load 16
-gt
-jz object3_miss
 load 0
 push 24
 add
+gt
+jz object3_y_test
+jmp object3_miss
+object3_x_reverse:
 load 16
-lt
-jz object3_miss
-jmp object3_ytest
-object3_xrev:
 load 0
 push 24
 sub
+lt
+jz object3_x_upper_ok
+jmp object3_miss
+object3_x_upper_ok:
 load 16
-gt
-jz object3_miss
 load 21
 push 24
 add
-load 16
-lt
-jz object3_miss
-object3_ytest:
+gt
+jz object3_y_test
+jmp object3_miss
+object3_y_test:
 load 22
 load 1
 lt
-jz object3_yrev
+jz object3_y_reverse
+load 17
 load 22
 push 24
 sub
+lt
+jz object3_y_lower_ok
+jmp object3_miss
+object3_y_lower_ok:
 load 17
-gt
-jz object3_miss
 load 1
 push 24
 add
+gt
+jz object3_hit
+jmp object3_miss
+object3_y_reverse:
 load 17
-lt
-jz object3_miss
-jmp object3_hit
-object3_yrev:
 load 1
 push 24
 sub
+lt
+jz object3_y_upper_ok
+jmp object3_miss
+object3_y_upper_ok:
 load 17
-gt
-jz object3_miss
 load 22
 push 24
 add
-load 17
-lt
-jz object3_miss
+gt
+jz object3_hit
+jmp object3_miss
 object3_hit:
 load 19
 push 1
@@ -540,6 +539,7 @@ jz game_over
 jmp spawn_group
 
 spawn_group:
+; Always spawn one fruit; randomly add a second and/or third.
 push 60
 store 6
 push 226
@@ -558,7 +558,7 @@ push -14
 store 13
 push 0
 store 14
-push 1
+push 0
 store 15
 push 260
 store 16
@@ -568,15 +568,34 @@ push -11
 store 18
 push 0
 store 19
-push 1
+push 0
 store 20
 random 3
-jz group_bomb
-wait 25
-jmp fruit_frame
-group_bomb:
+jz spawn_one
 push 1
-store 19
+store 15
+random 2
+jz spawn_two
+push 1
+store 20
+spawn_two:
+; In two/three-item rounds, sometimes turn the second item into a bomb.
+random 4
+jz spawn_bomb_second
+jmp spawn_ready
+spawn_one:
+; Single-item rounds can also contain a bomb.
+random 5
+jz spawn_bomb_first
+jmp spawn_ready
+spawn_bomb_second:
+push 1
+store 14
+jmp spawn_ready
+spawn_bomb_first:
+push 1
+store 9
+spawn_ready:
 wait 25
 jmp fruit_frame
 
