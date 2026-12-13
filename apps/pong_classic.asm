@@ -1,6 +1,7 @@
-; PONG - first to five. Drag left half to move player paddle.
-; Court/divider are drawn once; only moving sprites are erased each frame.
-; Hold top-left to exit.
+; PONG CLASSIC - first to five. Drag on the left side to move.
+; Paddle impact position controls vertical angle; ball accelerates on rallies.
+; CPU has limited movement speed and can miss fast angled shots.
+; Hold top-left for one second to exit.
 clear black
 text 112 6 "PONG"
 text 8 28 "YOU"
@@ -43,24 +44,24 @@ push 0
 store 10
 push 4
 store 11
-push 3
+push 2
 store 12
 pong_frame:
-; Erase only the previous moving sprites; the court/divider stay static.
+; Erase old sprites only. Keep the court divider stable.
 push 12
 load 4
-push 22
+push 20
 sub
 push 8
-push 44
+push 40
 push black
 fillrect
 push 300
 load 8
-push 22
+push 20
 sub
 push 8
-push 44
+push 40
 push black
 fillrect
 load 5
@@ -105,31 +106,31 @@ store 0
 load 2
 jz cpu_move
 load 1
-push 72
+push 70
 lt
 jz player_hi
-push 72
+push 70
 store 4
 jmp cpu_move
 player_hi:
 load 1
-push 208
+push 210
 gt
 jz player_set
-push 208
+push 210
 store 4
 jmp cpu_move
 player_set:
 load 1
 store 4
 cpu_move:
-; Chase ball, faster than its vertical speed, with on-screen clamp.
+; CPU moves at 2 px/frame, slower than the steepest ball trajectory.
 load 8
 load 6
 lt
 jz cpu_up
 load 8
-push 4
+push 2
 add
 store 8
 jmp cpu_low
@@ -139,22 +140,22 @@ load 6
 gt
 jz cpu_low
 load 8
-push 4
+push 2
 sub
 store 8
 cpu_low:
 load 8
-push 72
+push 70
 lt
 jz cpu_hi
-push 72
+push 70
 store 8
 cpu_hi:
 load 8
-push 208
+push 210
 gt
 jz move_ball
-push 208
+push 210
 store 8
 move_ball:
 load 5
@@ -165,6 +166,7 @@ load 6
 load 12
 add
 store 6
+; Top and bottom wall reflections.
 load 6
 push 50
 lt
@@ -186,7 +188,7 @@ push 0
 load 12
 sub
 store 12
-; Left collision: vx<0, ball center x<=26 and y within paddle +/-26.
+; Left paddle collision: only while travelling left.
 left_hit_test:
 load 11
 push 0
@@ -200,7 +202,7 @@ jmp right_hit_test
 left_y1:
 load 6
 load 4
-push 26
+push 23
 sub
 lt
 jz left_y2
@@ -208,31 +210,98 @@ jmp right_hit_test
 left_y2:
 load 6
 load 4
-push 26
+push 23
 add
 gt
 jz left_bounce
 jmp right_hit_test
 left_bounce:
+; Reverse and accelerate horizontal speed up to 7 px/frame.
 push 0
 load 11
 sub
 store 11
+load 11
+push 7
+lt
+jz left_angle
+load 11
+push 1
+add
+store 11
+left_angle:
+; Vertical velocity is selected from impact offset (-5..+5).
 load 6
 load 4
+sub
+push -13
 lt
-jz left_down
-push -3
+jz left_v1
+load 6
+load 4
+sub
+push -7
+lt
+jz left_v2
+load 6
+load 4
+sub
+push -2
+lt
+jz left_v3
+load 6
+load 4
+sub
+push 13
+gt
+jz left_v4
+load 6
+load 4
+sub
+push 7
+gt
+jz left_v5
+load 6
+load 4
+sub
+push 2
+gt
+jz left_v6
+load 12
+push 0
+lt
+jz left_center_up
+push -1
 store 12
 jmp right_hit_test
-left_down:
-load 6
-load 4
-gt
-jz right_hit_test
-push 3
+left_center_up:
+push 1
 store 12
-; Right collision: vx>0, ball center x>=294 and y within paddle +/-26.
+jmp right_hit_test
+left_v1:
+push -5
+store 12
+jmp right_hit_test
+left_v2:
+push -4
+store 12
+jmp right_hit_test
+left_v3:
+push -2
+store 12
+jmp right_hit_test
+left_v4:
+push 5
+store 12
+jmp right_hit_test
+left_v5:
+push 4
+store 12
+jmp right_hit_test
+left_v6:
+push 2
+store 12
+; Right paddle collision: only while travelling right.
 right_hit_test:
 load 11
 push 0
@@ -246,7 +315,7 @@ jmp score_test
 right_y1:
 load 6
 load 8
-push 26
+push 23
 sub
 lt
 jz right_y2
@@ -254,31 +323,98 @@ jmp score_test
 right_y2:
 load 6
 load 8
-push 26
+push 23
 add
 gt
 jz right_bounce
 jmp score_test
 right_bounce:
+; Reverse and accelerate horizontal speed up to 7 px/frame.
 push 0
 load 11
 sub
 store 11
+load 11
+push -7
+gt
+jz right_angle
+load 11
+push 1
+sub
+store 11
+right_angle:
 load 6
 load 8
+sub
+push -13
 lt
-jz right_down
-push -3
+jz right_v1
+load 6
+load 8
+sub
+push -7
+lt
+jz right_v2
+load 6
+load 8
+sub
+push -2
+lt
+jz right_v3
+load 6
+load 8
+sub
+push 13
+gt
+jz right_v4
+load 6
+load 8
+sub
+push 7
+gt
+jz right_v5
+load 6
+load 8
+sub
+push 2
+gt
+jz right_v6
+load 12
+push 0
+lt
+jz right_center_up
+push -1
 store 12
 jmp score_test
-right_down:
-load 6
-load 8
-gt
-jz score_test
-push 3
+right_center_up:
+push 1
+store 12
+jmp score_test
+right_v1:
+push -5
+store 12
+jmp score_test
+right_v2:
+push -4
+store 12
+jmp score_test
+right_v3:
+push -2
+store 12
+jmp score_test
+right_v4:
+push 5
+store 12
+jmp score_test
+right_v5:
+push 4
+store 12
+jmp score_test
+right_v6:
+push 2
 store 12
 score_test:
+; A missed paddle lets the ball leave the screen and awards a point.
 load 5
 push 0
 gt
@@ -299,7 +435,7 @@ push 120
 store 6
 push -4
 store 11
-push 3
+push 2
 store 12
 jmp draw_game
 player_point:
@@ -313,23 +449,23 @@ push 120
 store 6
 push 4
 store 11
-push 3
+push 2
 store 12
 draw_game:
 push 12
 load 4
-push 22
+push 18
 sub
 push 8
-push 44
+push 36
 push cyan
 fillrect
 push 300
 load 8
-push 22
+push 18
 sub
 push 8
-push 44
+push 36
 push magenta
 fillrect
 load 5
