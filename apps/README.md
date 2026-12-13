@@ -172,3 +172,14 @@ the existing template recognizer remains available. The neural model recognizes
 single printed letters; the Notepad still segments a word into separate
 characters and uses `/DATA/WORDS.TXT` for word-level correction. EMNIST
 Letters merges uppercase and lowercase, so the CYD outputs lowercase letters.
+
+
+## Handwriting Notepad: word suggestions
+
+The Add button now recognizes the current handwriting and opens a choice
+screen with the three closest dictionary matches from `/DATA/WORDS.TXT`.
+Candidates are ranked by edit distance; ties preserve file order, so keep the
+most frequent words at the top of the dictionary. Tap one candidate to append
+it to `/DATA/NOTEPAD.TXT`. The Delete button now clears the current handwriting
+canvas; it no longer deletes the last saved journal entry. The Train and Read
+buttons have separate hit areas. Only the first three suggestions are displayed.
