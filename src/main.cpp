@@ -205,7 +205,7 @@ static void handwritingRender(){
 // 16x16 training glyph buffer so existing HWR1 samples remain compatible.
 static void handwritingWordClear(){
  memset(handwritingWordBits,0,sizeof(handwritingWordBits));
- handwritingWordPrevDown=false;handwritingWord="";
+ handwritingWordPrevDown=false;
 }
 static void handwritingWordStamp(int x,int y){
  if(x<0||x>=160||y<0||y>=64)return;
@@ -290,10 +290,11 @@ static bool handwritingNotepadAction(int mode){
   if(ok)ok=out.write((uint8_t)'\n')==1;out.flush();out.close();notepadReadActive=false;return ok;
  }
  if(mode==2){
-  if(!notepadReadActive){notepadPage=0;notepadReadActive=true;}
+  bool entering=!notepadReadActive;
+  if(entering){notepadPage=0;notepadReadActive=true;}
   String data;File f=SD.open(path,FILE_READ);if(f){while(f.available()&&data.length()<8192)data+=(char)f.read();f.close();}
-  if(cyaVars[3]&&cyaVars[0]<100&&cyaVars[1]<48){notepadReadActive=false;return true;}
-  if(cyaVars[3]&&cyaVars[0]>=160){notepadPage++;}
+  if(!entering&&cyaVars[3]&&cyaVars[0]<100&&cyaVars[1]<48){notepadReadActive=false;return true;}
+  if(!entering&&cyaVars[3]&&cyaVars[0]>=160){notepadPage++;}
   tft.fillRect(0,36,320,204,TFT_BLACK);
   tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString("SAVED WORDS",8,8,2);
   tft.drawString("Tap top-left to return",8,25,1);
