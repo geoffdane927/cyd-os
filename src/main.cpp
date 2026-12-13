@@ -265,8 +265,52 @@ static int handwritingWordRecognize(){
   }
   while(x<160){bool ink=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){ink=true;break;}}if(ink)break;x++;}
  }
+ if(segments>0&&handwritingWord.length())handwritingWord=handwritingDictionaryLookup(handwritingWord);
  return segments?(int)handwritingWord.length():-1;
 }
+
+static String handwritingDictionaryLookup(const String&raw){
+ const char*path="/DATA/WORDS.TXT";
+ if(!sdReady||!SD.exists(path))return raw;
+ File f=SD.open(path,FILE_READ);if(!f)return raw;
+ char input[25]={0};int inputLen=min((int)raw.length(),24);
+ for(int i=0;i<inputLen;i++){char c=raw[i];input[i]=(c>='A'&&c<='Z')?(char)(c+32):c;}
+ char best[25]={0};int bestDistance=INT_MAX;
+ while(f.available()){
+  char candidate[25]={0};int len=0;bool valid=true,overflow=false;
+  while(f.available()){
+   int v=f.read();if(v=='\n')break;if(v=='\r')continue;
+   if(v==' '||v=='\t')continue;
+   char c=(char)v;if(c>='A'&&c<='Z')c=(char)(c+32);
+   if(c<'a'||c>'z'){valid=false;continue;}
+   if(len<24)candidate[len++]=c;else overflow=true;
+  }
+  if(!valid||overflow||len==0)continue;
+  uint8_t previous[25],current[25];
+  for(int j=0;j<=len;j++)previous[j]=(uint8_t)j;
+  for(int i=1;i<=inputLen;i++){
+   current[0]=(uint8_t)i;
+   for(int j=1;j<=len;j++){
+    uint8_t cost=(input[i-1]=='?'||input[i-1]==candidate[j-1])?0:1;
+    uint8_t sub=(uint8_t)(previous[j-1]+cost);
+    uint8_t del=(uint8_t)(previous[j]+1);
+    uint8_t ins=(uint8_t)(current[j-1]+1);
+    current[j]=min(sub,min(del,ins));
+   }
+   memcpy(previous,current,sizeof(previous));
+  }
+  int distance=previous[len];
+  // Strictly-less preserves the original file order on ties:
+  // earlier entries are more frequent and therefore win.
+  if(distance<bestDistance){
+   bestDistance=distance;memcpy(best,candidate,len);best[len]=0;
+   if(distance==0)break;
+  }
+ }
+ f.close();
+ return best[0]?String(best):raw;
+}
+
 static bool handwritingNotepadAction(int mode){
  const char*path="/DATA/NOTEPAD.TXT";
  if(!sdReady)return false;
