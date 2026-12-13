@@ -72,7 +72,7 @@ enum CyaOpcode : uint8_t {
  CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
  CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
  CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
- CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34,CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,CYA_WORDCLEAR=50,CYA_WORDMARK=51,CYA_WORDRENDER=52,CYA_WORDMATCH=53,CYA_WORDTEXT=54,CYA_NOTEPAD=55
+ CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33,CYA_INKCOUNT=34,CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,CYA_WORDCLEAR=50,CYA_WORDMARK=51,CYA_WORDRENDER=52,CYA_WORDMATCH=53,CYA_WORDTEXT=54,CYA_NOTEPAD=55,CYA_WORDCANDIDATE=56,CYA_WORDPICK=57
 };
 static int32_t cyaStack[128],cyaVars[32];
 static File cyaAppFile;
@@ -315,50 +315,54 @@ static int handwritingWordRecognize(){
   }
   while(x<160){bool ink=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){ink=true;break;}}if(ink)break;x++;}
  }
- if(segments>0&&handwritingWord.length())handwritingWord=handwritingDictionaryLookup(handwritingWord);
+ if(segments>0&&handwritingWord.length()){}
  return segments?(int)handwritingWord.length():-1;
 }
 
-static String handwritingDictionaryLookup(const String&raw){
+static String handwritingCandidates[3];
+static int handwritingCandidateCount=0;
+static int handwritingBuildCandidates(const String&raw){
+ for(int i=0;i<3;i++)handwritingCandidates[i]="";
+ handwritingCandidateCount=0;
  const char*path="/DATA/WORDS.TXT";
- if(!sdReady||!SD.exists(path))return raw;
- File f=SD.open(path,FILE_READ);if(!f)return raw;
+ if(!sdReady||!SD.exists(path)){handwritingCandidates[0]=raw;handwritingCandidateCount=raw.length()?1:0;return handwritingCandidateCount;}
+ File f=SD.open(path,FILE_READ);if(!f){handwritingCandidates[0]=raw;handwritingCandidateCount=raw.length()?1:0;return handwritingCandidateCount;}
  char input[25]={0};int inputLen=min((int)raw.length(),24);
  for(int i=0;i<inputLen;i++){char c=raw[i];input[i]=(c>='A'&&c<='Z')?(char)(c+32):c;}
- char best[25]={0};int bestDistance=INT_MAX;
+ int scores[3]={INT_MAX,INT_MAX,INT_MAX};
  while(f.available()){
   char candidate[25]={0};int len=0;bool valid=true,overflow=false;
   while(f.available()){
-   int v=f.read();if(v=='\n')break;if(v=='\r')continue;
-   if(v==' '||v=='\t')continue;
+   int v=f.read();if(v=='\\n')break;if(v=='\\r')continue;
+   if(v==' '||v=='\\t')continue;
    char c=(char)v;if(c>='A'&&c<='Z')c=(char)(c+32);
    if(c<'a'||c>'z'){valid=false;continue;}
    if(len<24)candidate[len++]=c;else overflow=true;
   }
   if(!valid||overflow||len==0)continue;
+  bool duplicate=false;for(int k=0;k<handwritingCandidateCount;k++)if(handwritingCandidates[k]==candidate)duplicate=true;
+  if(duplicate)continue;
   uint8_t previous[25],current[25];
   for(int j=0;j<=len;j++)previous[j]=(uint8_t)j;
   for(int i=1;i<=inputLen;i++){
    current[0]=(uint8_t)i;
    for(int j=1;j<=len;j++){
     uint8_t cost=(input[i-1]=='?'||input[i-1]==candidate[j-1])?0:1;
-    uint8_t sub=(uint8_t)(previous[j-1]+cost);
-    uint8_t del=(uint8_t)(previous[j]+1);
-    uint8_t ins=(uint8_t)(current[j-1]+1);
+    uint8_t sub=(uint8_t)(previous[j-1]+cost),del=(uint8_t)(previous[j]+1),ins=(uint8_t)(current[j-1]+1);
     current[j]=min(sub,min(del,ins));
    }
    memcpy(previous,current,sizeof(previous));
   }
-  int distance=previous[len];
-  // Strictly-less preserves the original file order on ties:
-  // earlier entries are more frequent and therefore win.
-  if(distance<bestDistance){
-   bestDistance=distance;memcpy(best,candidate,len);best[len]=0;
-   if(distance==0)break;
-  }
+  int distance=previous[len],slot=-1;
+  for(int k=0;k<3;k++)if(distance<scores[k]){slot=k;break;}
+  if(slot<0)continue;
+  for(int k=2;k>slot;k--){scores[k]=scores[k-1];handwritingCandidates[k]=handwritingCandidates[k-1];}
+  scores[slot]=distance;handwritingCandidates[slot]=candidate;
+  if(handwritingCandidateCount<3)handwritingCandidateCount++;
  }
  f.close();
- return best[0]?String(best):raw;
+ if(handwritingCandidateCount==0&&raw.length()){handwritingCandidates[0]=raw;handwritingCandidateCount=1;}
+ return handwritingCandidateCount;
 }
 
 static bool handwritingNotepadAction(int mode){
@@ -572,7 +576,21 @@ static void runApp(const String&path){
     case CYA_WORDCLEAR:handwritingWordClear();break;
     case CYA_WORDMARK:handwritingWordMark(cyaVars[0],cyaVars[1],cyaVars[2]!=0);break;
     case CYA_WORDRENDER:handwritingWordRender();break;
-    case CYA_WORDMATCH:if(!cyaPush(handwritingWordRecognize(),sp,h.stackWords))running=false;break;
+    case CYA_WORDMATCH:{
+      int recognized=handwritingWordRecognize();
+      int count=recognized>0?handwritingBuildCandidates(handwritingWord):0;
+      if(!cyaPush(count,sp,h.stackWords))running=false;break;
+    }
+    case CYA_WORDCANDIDATE:{
+      if(!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
+      else if(a>=0&&a<handwritingCandidateCount){tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(handwritingCandidates[a],b,c,2);}
+      break;
+    }
+    case CYA_WORDPICK:{
+      if(!cyaPop(a,sp))running=false;
+      else {bool ok=a>=0&&a<handwritingCandidateCount;if(ok)handwritingWord=handwritingCandidates[a];if(!cyaPush(ok?1:0,sp,h.stackWords))running=false;}
+      break;
+    }
     case CYA_WORDTEXT:
       if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
       else {tft.setTextColor(TFT_WHITE,TFT_BLACK);tft.drawString(handwritingWord,a,b,2);}break;
