@@ -10,7 +10,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
 | `file_demo.asm` | SD File Demo | Creates a text file on the SD card, writes four bytes, reopens it, and draws the bytes back on screen. |
-| `handwriting_lab.asm` | Notepad | SD-backed text notepad using the shared on-screen keyboard. |
+| `notepad.asm` | Notepad | SD-backed text notepad using the shared on-screen keyboard. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
@@ -24,7 +24,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 ## Build and transfer on Windows
 
 Run these commands from the repository root (replace COM4 with your CYD's port).
-Each command builds a standalone `.cya` package and copies it to the SD card. Handwriting Lab is app-only on boards that already have the original handwriting operations (`inkclear` through `glyphtext`); it does not require a firmware rebuild or reflash.
+Each command builds a standalone `.cya` package and copies it to the SD card. The notepad requires the updated firmware containing the shared keyboard opcode.
 
 ```bat
 py tools\cya_pack.py apps\line_paint.asm line_paint.cya
@@ -63,7 +63,7 @@ Assembly operations:
 `push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
 `lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
 `fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
-`random`, `time`, `inkclear`, `inkmark`, `inksave`, `inkmatch`, `inkrender`, `glyphtext`, `inkcount`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, and `end`.
+`random`, `time`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, `keyboard`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
@@ -89,7 +89,7 @@ part of the shared firmware runtime; apps do not need to include keyboard
 drawing or touch-handling code. The parent directory is created for /DATA
 when needed.
 
-The handwriting_lab.asm filename is retained for compatibility with existing
+The notepad.asm filename is retained for compatibility with existing
 app-install instructions, but it is now a simple notepad using
 /DATA/NOTEPAD.TXT. No handwriting model, samples, dictionary, or training
 data is used.
