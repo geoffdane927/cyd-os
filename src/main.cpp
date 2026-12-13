@@ -83,7 +83,7 @@ enum CyaOpcode : uint8_t {
  CYA_END=0,CYA_PUSH=1,CYA_LOAD=2,CYA_STORE=3,CYA_ADD=4,CYA_SUB=5,CYA_MUL=6,CYA_DIV=7,
  CYA_MOD=8,CYA_EQ=9,CYA_LT=10,CYA_GT=11,CYA_JMP=12,CYA_JZ=13,CYA_DUP=14,CYA_DROP=15,
  CYA_CLEAR=16,CYA_PIXEL=17,CYA_LINE=18,CYA_FILLRECT=19,CYA_RECT=20,CYA_CIRCLE=21,
- CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27
+ CYA_TEXT=22,CYA_TOUCH=23,CYA_WAIT=24,CYA_TONE=25,CYA_RANDOM=26,CYA_TIME=27,CYA_INKCLEAR=28,CYA_INKMARK=29,CYA_INKSAVE=30,CYA_INKMATCH=31,CYA_INKRENDER=32,CYA_GLYPHTEXT=33
 };
 static int32_t cyaStack[128],cyaVars[32];
 static bool cyaPop(int32_t&v,int&sp){if(sp<=0)return false;v=cyaStack[--sp];return true;}
@@ -108,6 +108,67 @@ static bool cyaReadTouch(int&x,int&y,bool&down){
  else{x=map(p.y,370,3825,0,W);y=map(p.x,330,3700,H,0);}
  x=constrain(x,0,W-1);y=constrain(y,0,H-1);return true;
 }
+
+// Shared handwriting template service. HWR1 stores 16x16 one-bit glyph records
+// (ASCII label + 32 bitmap bytes) on SD, independently of any app package.
+static uint8_t handwritingBits[32];
+static int handwritingPrevX=0,handwritingPrevY=0;
+static bool handwritingPrevDown=false;
+static const char* HANDWRITING_FILE="/DATA/HANDWRITING.HWR";
+static bool handwritingPrepare(){
+ if(!sdReady)return false;
+ if(!SD.exists("/DATA")&&!SD.mkdir("/DATA"))return false;
+ if(!SD.exists(HANDWRITING_FILE)){
+  File f=SD.open(HANDWRITING_FILE,FILE_WRITE);if(!f)return false;
+  const uint8_t h[8]={'H','W','R','1',16,16,33,1};
+  bool ok=f.write(h,8)==8;f.flush();f.close();if(!ok)return false;
+ }
+ File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return false;
+ uint8_t h[8];bool ok=f.read(h,8)==8&&memcmp(h,"HWR1",4)==0&&h[4]==16&&h[5]==16&&h[6]==33&&h[7]==1&&f.size()>=8&&((f.size()-8)%33)==0&&(f.size()-8)/33<=128;
+ f.close();return ok;
+}
+static void handwritingStamp(int gx,int gy){
+ if(gx<0||gx>=16||gy<0||gy>=16)return;
+ unsigned bit=(unsigned)gy*16u+(unsigned)gx;
+ handwritingBits[bit>>3]|=(uint8_t)(1u<<(bit&7));
+}
+static void handwritingMark(int x,int y,bool down){
+ if(!down){handwritingPrevDown=false;return;}
+ if(x<12||x>216||y<58||y>226){handwritingPrevDown=false;return;}
+ int gx=(x-12)*15/204,gy=(y-58)*15/168;
+ if(!handwritingPrevDown)handwritingStamp(gx,gy);
+ else{
+  int x0=(handwritingPrevX-12)*15/204,y0=(handwritingPrevY-58)*15/168;
+  int dx=abs(gx-x0),sx=x0<gx?1:-1,dy=-abs(gy-y0),sy=y0<gy?1:-1,err=dx+dy;
+  for(;;){handwritingStamp(x0,y0);if(x0==gx&&y0==gy)break;int e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}
+ }
+ handwritingPrevX=x;handwritingPrevY=y;handwritingPrevDown=true;
+}
+static bool handwritingSave(uint8_t label){
+ if(label<32||label>126||!handwritingPrepare())return false;
+ File f=SD.open(HANDWRITING_FILE,FILE_APPEND);if(!f)return false;
+ bool ok=f.write(&label,1)==1&&f.write(handwritingBits,32)==32;
+ f.flush();f.close();return ok;
+}
+static int32_t handwritingMatch(){
+ if(!handwritingPrepare())return -1;
+ File f=SD.open(HANDWRITING_FILE,FILE_READ);if(!f)return -1;
+ if(!f.seek(8)){f.close();return -1;}
+ int best=257,result=-1;uint8_t label,record[32];
+ while(f.available()>=33){
+  if(f.read(&label,1)!=1||f.read(record,32)!=32)break;
+  int distance=0;
+  for(int i=0;i<32;i++){uint8_t v=handwritingBits[i]^record[i];for(int b=0;b<8;b++)distance+=(v>>b)&1;}
+  if(distance<best){best=distance;result=label;}
+ }
+ f.close();return result;
+}
+static void handwritingRender(){
+ for(int gy=0;gy<16;gy++)for(int gx=0;gx<16;gx++){
+  unsigned bit=(unsigned)gy*16u+(unsigned)gx;
+  if(handwritingBits[bit>>3]&(1u<<(bit&7)))tft.fillRect(12+gx*13,58+gy*10,11,9,TFT_WHITE);
+ }
+}
 static void runApp(const String&path){
  if(!safePath(path)||!path.endsWith(".cya")||!sdReady){toast("Invalid SD app");return;}
  File f=SD.open(path,FILE_READ);if(!f){toast("Cannot open app");return;}
@@ -123,7 +184,7 @@ static void runApp(const String&path){
  bool loaded=f.seek(h.codeOffset)&&f.read(code,h.codeSize)==h.codeSize&&f.seek(h.stringOffset)&&f.read((uint8_t*)strings,h.stringSize)==h.stringSize;
  f.close();if(!loaded){free(code);free(strings);toast("App read failed");return;}strings[h.stringSize]=0;
  const uint32_t count=h.codeSize/sizeof(CyaInstruction);uint32_t pc=0,wake=0,lastFrame=millis();int sp=0;bool running=true,downPrev=false;uint32_t holdStart=0;
- memset(cyaVars,0,sizeof(cyaVars));tft.fillScreen(TFT_BLACK);
+ memset(cyaVars,0,sizeof(cyaVars));memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;tft.fillScreen(TFT_BLACK);
  while(running){
   int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
   if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
@@ -164,6 +225,15 @@ static void runApp(const String&path){
     case CYA_TONE:if(!cyaPop(b,sp)||!cyaPop(a,sp))running=false;else if(a>0)tone(26,constrain(a,50,4000),constrain(b,0,60000));else noTone(26);break;
     case CYA_RANDOM:if(!cyaPush(in.imm>0?random(in.imm):0,sp,h.stackWords))running=false;break;
     case CYA_TIME:if(!cyaPush((int32_t)millis(),sp,h.stackWords))running=false;break;
+    case CYA_INKCLEAR:memset(handwritingBits,0,sizeof(handwritingBits));handwritingPrevDown=false;break;
+    case CYA_INKMARK:handwritingMark(cyaVars[0],cyaVars[1],cyaVars[2]!=0);break;
+    case CYA_INKSAVE:
+      if(!cyaPop(a,sp)||!cyaPush(handwritingSave((uint8_t)a)?1:0,sp,h.stackWords))running=false;break;
+    case CYA_INKMATCH:if(!cyaPush(handwritingMatch(),sp,h.stackWords))running=false;break;
+    case CYA_INKRENDER:handwritingRender();break;
+    case CYA_GLYPHTEXT:
+      if(!cyaPop(c,sp)||!cyaPop(b,sp)||!cyaPop(a,sp))running=false;
+      else if(c>=32&&c<=126)tft.drawChar(a,b,(uint8_t)c,TFT_WHITE,TFT_BLACK,4);break;
     default:running=false;break;
    }
    if(!running)break;
