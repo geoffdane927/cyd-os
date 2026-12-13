@@ -179,6 +179,13 @@ push 40
 push blue
 fillrect
 text 246 166 "READ"
+push 230
+push 198
+push 82
+push 36
+push magenta
+fillrect
+text 246 210 "FAST"
 note_release:
 touch
 store 3
@@ -257,8 +264,22 @@ jz note_idle
 load 1
 push 192
 lt
-jz note_idle
+jz note_fast_check
 jmp read_view
+note_fast_check:
+load 0
+push 230
+gt
+jz note_idle
+load 1
+push 197
+gt
+jz note_idle
+load 1
+push 236
+lt
+jz note_idle
+jmp fast_draw
 
 choose_draw:
 clear black
@@ -374,6 +395,164 @@ note_idle:
 wordrender
 wait 16
 jmp note_loop
+
+
+fast_draw:
+clear black
+text 8 8 "FAST HANDWRITING"
+text 8 28 "TEXT:"
+push 58
+push 28
+fasttext
+push 8
+push 44
+push 304
+push 100
+push cyan
+rect
+fastrender
+push 8
+push 150
+push 96
+push 38
+push cyan
+rect
+push 0
+push 18
+push 160
+wordcandidate
+push 112
+push 150
+push 96
+push 38
+push cyan
+rect
+push 1
+push 122
+push 160
+wordcandidate
+push 216
+push 150
+push 96
+push 38
+push cyan
+rect
+push 2
+push 226
+push 160
+wordcandidate
+push 8
+push 198
+push 72
+push 36
+push green
+fillrect
+text 18 210 "LETTER"
+push 88
+push 198
+push 72
+push 36
+push blue
+fillrect
+text 102 210 "SPACE"
+push 168
+push 198
+push 72
+push 36
+push 33808
+fillrect
+text 184 210 "UNDO"
+push 248
+push 198
+push 64
+push 36
+push magenta
+fillrect
+text 258 210 "SAVE"
+fast_release:
+touch
+store 3
+store 2
+store 1
+store 0
+load 2
+jz fast_loop
+wait 16
+jmp fast_release
+fast_loop:
+touch
+store 3
+store 2
+store 1
+store 0
+fastmark
+load 3
+jz fast_idle
+load 1
+push 147
+gt
+jz fast_button_check
+load 1
+push 188
+lt
+jz fast_button_check
+load 0
+push 104
+lt
+jz fast_pick1
+push 2
+fastpick
+jmp fast_draw
+fast_pick1:
+load 0
+push 208
+lt
+jz fast_pick2
+push 1
+fastpick
+jmp fast_draw
+fast_pick2:
+push 0
+fastpick
+jmp fast_draw
+fast_button_check:
+load 1
+push 194
+gt
+jz fast_idle
+load 1
+push 236
+lt
+jz fast_idle
+load 0
+push 80
+lt
+jz fast_space_check
+fastadd
+store 7
+jmp fast_draw
+fast_space_check:
+load 0
+push 160
+lt
+jz fast_undo_check
+fastspace
+jmp fast_draw
+fast_undo_check:
+load 0
+push 240
+lt
+jz fast_save_action
+fastback
+jmp fast_draw
+fast_save_action:
+fastsave
+store 7
+jmp note_draw
+fast_idle:
+fastrender
+wait 16
+jmp fast_loop
 
 read_view:
 push 2

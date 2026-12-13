@@ -10,7 +10,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
 | `file_demo.asm` | SD File Demo | Creates a text file on the SD card, writes four bytes, reopens it, and draws the bytes back on screen. |
-| `handwriting_lab.asm` | Handwriting Lab | Opens directly into the word notepad; optional letter training is available from TRAIN. Add, Delete, and Read manage saved words. It uses the frequency-ranked `/DATA/WORDS.TXT` list to correct recognized words, preserving file order so earlier (more-used) entries win ties. Uses normalized handwriting templates in `/DATA/HANDWRITING.HWR`. |
+| `handwriting_lab.asm` | Handwriting Lab | Word notepad with Add/Delete/Read, optional letter training, and FAST letter-by-letter mode with prefix autocomplete, SPACE, UNDO, and SAVE. Dictionary suggestions use `/DATA/WORDS.TXT`; handwriting samples use `/DATA/HANDWRITING.HWR`. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
