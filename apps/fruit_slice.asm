@@ -1,5 +1,5 @@
 ; FRUIT SLICE - random waves of 1, 2 or 3 items
-; Swipe across large fruit. Cyan line shows the swipe.
+; Filled, randomly colored fruit; black bombs are harmless if they fall.
 ; Missed fruit costs one life; slicing a bomb ends the game.
 ; Hold top-left to exit.
 clear black
@@ -206,6 +206,12 @@ gt
 jz draw_a
 push 0
 store 10
+load 9
+push 1
+eq
+jz lose_a
+jmp fruit_b
+lose_a:
 load 4
 push 1
 sub
@@ -219,32 +225,234 @@ jz draw_a_fruit
 load 6
 load 7
 push 22
-push red
+push 0
 circle
 load 6
+load 7
+push 21
+push 0
+circle
+load 6
+load 7
+push 20
+push 0
+circle
+load 6
+load 7
+push 19
+push 0
+circle
+load 6
+load 7
+push 18
+push 0
+circle
+load 6
+load 7
+push 17
+push 0
+circle
+load 6
+load 7
+push 16
+push 0
+circle
+load 6
+load 7
+push 15
+push 0
+circle
+load 6
+load 7
+push 14
+push 0
+circle
+load 6
+load 7
+push 13
+push 0
+circle
+load 6
+load 7
+push 12
+push 0
+circle
+load 6
+load 7
+push 11
+push 0
+circle
+load 6
+load 7
+push 10
+push 0
+circle
+load 6
+load 7
+push 9
+push 0
+circle
+load 6
+load 7
+push 8
+push 0
+circle
+load 6
+load 7
+push 7
+push 0
+circle
+load 6
+load 7
 push 6
-add
+push 0
+circle
+load 6
+load 7
+push 5
+push 0
+circle
+load 6
+load 7
+push 4
+push 0
+circle
+load 6
+load 7
+push 3
+push 0
+circle
+load 6
+load 7
+push 2
+push 0
+circle
+load 6
+load 7
+push 1
+push 0
+circle
+load 6
 load 7
 push 22
-sub
-push 6
-push yellow
+push 33808
 circle
 jmp fruit_b
 draw_a_fruit:
 load 6
 load 7
 push 22
-push 65000
+load 27
 circle
 load 6
-push 5
-add
+load 7
+push 21
+load 27
+circle
+load 6
+load 7
+push 20
+load 27
+circle
+load 6
+load 7
+push 19
+load 27
+circle
+load 6
+load 7
+push 18
+load 27
+circle
+load 6
+load 7
+push 17
+load 27
+circle
+load 6
+load 7
+push 16
+load 27
+circle
+load 6
+load 7
+push 15
+load 27
+circle
+load 6
+load 7
+push 14
+load 27
+circle
+load 6
+load 7
+push 13
+load 27
+circle
+load 6
+load 7
+push 12
+load 27
+circle
+load 6
+load 7
+push 11
+load 27
+circle
+load 6
+load 7
+push 10
+load 27
+circle
+load 6
+load 7
+push 9
+load 27
+circle
+load 6
+load 7
+push 8
+load 27
+circle
+load 6
+load 7
+push 7
+load 27
+circle
+load 6
 load 7
 push 6
-sub
-push 6
-push green
+load 27
+circle
+load 6
+load 7
+push 5
+load 27
+circle
+load 6
+load 7
+push 4
+load 27
+circle
+load 6
+load 7
+push 3
+load 27
+circle
+load 6
+load 7
+push 2
+load 27
+circle
+load 6
+load 7
+push 1
+load 27
+circle
+load 6
+load 7
+push 5
+push 65535
 circle
 
 ; Fruit B
@@ -370,6 +578,12 @@ gt
 jz draw_b
 push 0
 store 15
+load 14
+push 1
+eq
+jz lose_b
+jmp fruit_c
+lose_b:
 load 4
 push 1
 sub
@@ -383,32 +597,234 @@ jz draw_b_fruit
 load 11
 load 12
 push 22
-push red
+push 0
 circle
 load 11
+load 12
+push 21
+push 0
+circle
+load 11
+load 12
+push 20
+push 0
+circle
+load 11
+load 12
+push 19
+push 0
+circle
+load 11
+load 12
+push 18
+push 0
+circle
+load 11
+load 12
+push 17
+push 0
+circle
+load 11
+load 12
+push 16
+push 0
+circle
+load 11
+load 12
+push 15
+push 0
+circle
+load 11
+load 12
+push 14
+push 0
+circle
+load 11
+load 12
+push 13
+push 0
+circle
+load 11
+load 12
+push 12
+push 0
+circle
+load 11
+load 12
+push 11
+push 0
+circle
+load 11
+load 12
+push 10
+push 0
+circle
+load 11
+load 12
+push 9
+push 0
+circle
+load 11
+load 12
+push 8
+push 0
+circle
+load 11
+load 12
+push 7
+push 0
+circle
+load 11
+load 12
 push 6
-add
+push 0
+circle
+load 11
+load 12
+push 5
+push 0
+circle
+load 11
+load 12
+push 4
+push 0
+circle
+load 11
+load 12
+push 3
+push 0
+circle
+load 11
+load 12
+push 2
+push 0
+circle
+load 11
+load 12
+push 1
+push 0
+circle
+load 11
 load 12
 push 22
-sub
-push 6
-push yellow
+push 33808
 circle
 jmp fruit_c
 draw_b_fruit:
 load 11
 load 12
 push 22
-push 65000
+load 28
 circle
 load 11
-push 5
-add
+load 12
+push 21
+load 28
+circle
+load 11
+load 12
+push 20
+load 28
+circle
+load 11
+load 12
+push 19
+load 28
+circle
+load 11
+load 12
+push 18
+load 28
+circle
+load 11
+load 12
+push 17
+load 28
+circle
+load 11
+load 12
+push 16
+load 28
+circle
+load 11
+load 12
+push 15
+load 28
+circle
+load 11
+load 12
+push 14
+load 28
+circle
+load 11
+load 12
+push 13
+load 28
+circle
+load 11
+load 12
+push 12
+load 28
+circle
+load 11
+load 12
+push 11
+load 28
+circle
+load 11
+load 12
+push 10
+load 28
+circle
+load 11
+load 12
+push 9
+load 28
+circle
+load 11
+load 12
+push 8
+load 28
+circle
+load 11
+load 12
+push 7
+load 28
+circle
+load 11
 load 12
 push 6
-sub
-push 6
-push green
+load 28
+circle
+load 11
+load 12
+push 5
+load 28
+circle
+load 11
+load 12
+push 4
+load 28
+circle
+load 11
+load 12
+push 3
+load 28
+circle
+load 11
+load 12
+push 2
+load 28
+circle
+load 11
+load 12
+push 1
+load 28
+circle
+load 11
+load 12
+push 5
+push 65535
 circle
 
 ; Fruit C
@@ -534,6 +950,12 @@ gt
 jz draw_c
 push 0
 store 20
+load 19
+push 1
+eq
+jz lose_c
+jmp finish
+lose_c:
 load 4
 push 1
 sub
@@ -547,32 +969,234 @@ jz draw_c_fruit
 load 16
 load 17
 push 22
-push red
+push 0
 circle
 load 16
+load 17
+push 21
+push 0
+circle
+load 16
+load 17
+push 20
+push 0
+circle
+load 16
+load 17
+push 19
+push 0
+circle
+load 16
+load 17
+push 18
+push 0
+circle
+load 16
+load 17
+push 17
+push 0
+circle
+load 16
+load 17
+push 16
+push 0
+circle
+load 16
+load 17
+push 15
+push 0
+circle
+load 16
+load 17
+push 14
+push 0
+circle
+load 16
+load 17
+push 13
+push 0
+circle
+load 16
+load 17
+push 12
+push 0
+circle
+load 16
+load 17
+push 11
+push 0
+circle
+load 16
+load 17
+push 10
+push 0
+circle
+load 16
+load 17
+push 9
+push 0
+circle
+load 16
+load 17
+push 8
+push 0
+circle
+load 16
+load 17
+push 7
+push 0
+circle
+load 16
+load 17
 push 6
-add
+push 0
+circle
+load 16
+load 17
+push 5
+push 0
+circle
+load 16
+load 17
+push 4
+push 0
+circle
+load 16
+load 17
+push 3
+push 0
+circle
+load 16
+load 17
+push 2
+push 0
+circle
+load 16
+load 17
+push 1
+push 0
+circle
+load 16
 load 17
 push 22
-sub
-push 6
-push yellow
+push 33808
 circle
 jmp finish
 draw_c_fruit:
 load 16
 load 17
 push 22
-push 65000
+load 29
 circle
 load 16
-push 5
-add
+load 17
+push 21
+load 29
+circle
+load 16
+load 17
+push 20
+load 29
+circle
+load 16
+load 17
+push 19
+load 29
+circle
+load 16
+load 17
+push 18
+load 29
+circle
+load 16
+load 17
+push 17
+load 29
+circle
+load 16
+load 17
+push 16
+load 29
+circle
+load 16
+load 17
+push 15
+load 29
+circle
+load 16
+load 17
+push 14
+load 29
+circle
+load 16
+load 17
+push 13
+load 29
+circle
+load 16
+load 17
+push 12
+load 29
+circle
+load 16
+load 17
+push 11
+load 29
+circle
+load 16
+load 17
+push 10
+load 29
+circle
+load 16
+load 17
+push 9
+load 29
+circle
+load 16
+load 17
+push 8
+load 29
+circle
+load 16
+load 17
+push 7
+load 29
+circle
+load 16
 load 17
 push 6
-sub
-push 6
-push green
+load 29
+circle
+load 16
+load 17
+push 5
+load 29
+circle
+load 16
+load 17
+push 4
+load 29
+circle
+load 16
+load 17
+push 3
+load 29
+circle
+load 16
+load 17
+push 2
+load 29
+circle
+load 16
+load 17
+push 1
+load 29
+circle
+load 16
+load 17
+push 5
+push 65535
 circle
 
 finish:
@@ -632,6 +1256,162 @@ push 0
 store 19
 push 0
 store 20
+random 6
+dup
+push 0
+eq
+jz 27_color_0
+dup
+push 1
+eq
+jz 27_color_1
+dup
+push 2
+eq
+jz 27_color_2
+dup
+push 3
+eq
+jz 27_color_3
+dup
+push 4
+eq
+jz 27_color_4
+jmp 27_color_5
+27_color_0:
+drop
+push 63488
+store 27
+jmp 27_color_done
+27_color_1:
+drop
+push 64768
+store 27
+jmp 27_color_done
+27_color_2:
+drop
+push 65504
+store 27
+jmp 27_color_done
+27_color_3:
+drop
+push 2016
+store 27
+jmp 27_color_done
+27_color_4:
+drop
+push 2047
+store 27
+jmp 27_color_done
+27_color_5:
+drop
+push 63519
+store 27
+27_color_done:
+random 6
+dup
+push 0
+eq
+jz 28_color_0
+dup
+push 1
+eq
+jz 28_color_1
+dup
+push 2
+eq
+jz 28_color_2
+dup
+push 3
+eq
+jz 28_color_3
+dup
+push 4
+eq
+jz 28_color_4
+jmp 28_color_5
+28_color_0:
+drop
+push 63488
+store 28
+jmp 28_color_done
+28_color_1:
+drop
+push 64768
+store 28
+jmp 28_color_done
+28_color_2:
+drop
+push 65504
+store 28
+jmp 28_color_done
+28_color_3:
+drop
+push 2016
+store 28
+jmp 28_color_done
+28_color_4:
+drop
+push 2047
+store 28
+jmp 28_color_done
+28_color_5:
+drop
+push 63519
+store 28
+28_color_done:
+random 6
+dup
+push 0
+eq
+jz 29_color_0
+dup
+push 1
+eq
+jz 29_color_1
+dup
+push 2
+eq
+jz 29_color_2
+dup
+push 3
+eq
+jz 29_color_3
+dup
+push 4
+eq
+jz 29_color_4
+jmp 29_color_5
+29_color_0:
+drop
+push 63488
+store 29
+jmp 29_color_done
+29_color_1:
+drop
+push 64768
+store 29
+jmp 29_color_done
+29_color_2:
+drop
+push 65504
+store 29
+jmp 29_color_done
+29_color_3:
+drop
+push 2016
+store 29
+jmp 29_color_done
+29_color_4:
+drop
+push 2047
+store 29
+jmp 29_color_done
+29_color_5:
+drop
+push 63519
+store 29
+29_color_done:
 random 3
 jz single
 push 1
