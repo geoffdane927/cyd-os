@@ -148,9 +148,6 @@ push 304
 push 4
 push black
 fillrect
-load 7
-push 3
-mul
 push 8
 push 40
 load 7
