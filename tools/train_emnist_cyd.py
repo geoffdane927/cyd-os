@@ -64,11 +64,11 @@ def to_cyd_16x16(images: np.ndarray, threshold: int = 48) -> np.ndarray:
         th = max(1, (bh * 14) // max(bw, bh))
         ox, oy = (16 - tw) // 2, (16 - th) // 2
         crop = image[y0:y1 + 1, x0:x1 + 1] > threshold
-        yy = np.minimum(bh - 1, (np.arange(th) * bh) // th)
-        xx = np.minimum(bw - 1, (np.arange(tw) * bw) // tw)
-        resized = crop[np.ix_(yy, xx)]
+        ink_y, ink_x = np.nonzero(crop)
+        dst_x = ox + (ink_x * tw) // bw
+        dst_y = oy + (ink_y * th) // bh
         canvas = np.zeros((16, 16), dtype=np.float32)
-        canvas[oy:oy + th, ox:ox + tw] = resized.astype(np.float32)
+        canvas[dst_y, dst_x] = 1.0
         out[i] = canvas.reshape(256)
     return out
 
