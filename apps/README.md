@@ -10,7 +10,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 |---|---|---|
 | `hello.asm` | Hello | Basic runtime example. |
 | `file_demo.asm` | SD File Demo | Creates a text file on the SD card, writes four bytes, reopens it, and draws the bytes back on screen. |
-| `handwriting_lab.asm` | Handwriting Lab | Sequential lowercase tutor (two samples per letter) plus a word notepad with add, closest-word lookup, space, backspace, and clear. Includes an alphabetically sorted embedded starter dictionary; closest spelling wins, with alphabetical tie-breaking. Uses normalized handwriting templates in the shared SD-card dictionary. |
+| `handwriting_lab.asm` | Handwriting Lab | Sequential lowercase tutor (two samples per letter) plus a word notepad with add, closest-word lookup, space, backspace, and clear. Loads its editable, alphabetically sorted word list from `/DATA/WORDS.TXT`, creating a 43-word starter list on first launch. Uses normalized handwriting templates in the shared SD-card dictionary. |
 | `touch_paint.asm` | Touch Paint | Simple touch drawing example. |
 | `line_paint.asm` | Line Paint | Continuous line strokes, 9 ink colors, a white eraser, and clear-canvas button. |
 | `tap_rush.asm` | Tap Rush | 30-second target-tapping score game. |
@@ -63,7 +63,7 @@ Assembly operations:
 `push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
 `lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
 `fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
-`random`, `time`, `inkclear`, `inkmark`, `inksave`, `inkmatch`, `inkrender`, `glyphtext`, `inkcount`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, and `end`.
+`random`, `time`, `inkclear`, `inkmark`, `inksave`, `inkmatch`, `inkrender`, `glyphtext`, `inkcount`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
@@ -93,7 +93,7 @@ The shared CYA2 handwriting operations are:
 
 New samples and input strokes are normalized to a centered 16x16 glyph before matching. Recognition checks small one-pixel shifts to tolerate slight alignment differences. The notepad builds words by recognizing one separately written letter at a time; it is not continuous cursive word segmentation.
 
-Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 43 common words. Training progress is counted in app memory, so the app does not need the newer `inkcount` firmware opcode; it restarts the two-sample count when the app is relaunched. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. This version of Handwriting Lab still uses its 43-word embedded starter dictionary. The runtime now has generic SD file reads and writes, so a future app-only revision can load a larger editable word list from a text file without another firmware change. This is a lightweight template recognizer, not a pretrained neural network.
+Samples and queries are centered and scaled into a 16x16 bitmap. Matching checks small one-pixel shifts, making it less sensitive to stroke placement. The notepad builds words by recognizing one separately written letter at a time; it does not segment continuous cursive writing. Its embedded starter dictionary contains 43 common words. Training progress is counted in app memory, so the app does not need the newer `inkcount` firmware opcode; it restarts the two-sample count when the app is relaunched. The FIND button ranks candidates by character substitutions plus length difference; ties keep the alphabetically first word. Handwriting Lab now loads `/DATA/WORDS.TXT` at lookup time using the generic SD file API. The first launch creates a 43-word starter file if it is missing. The file is plain text, one lowercase word per line, up to 10 characters per word; keep it alphabetically sorted so the first alphabetical word wins ties. You can edit `apps/word_dictionary.txt` on the PC and transfer it with `py tools\\cydos_pc.py --port COM4 put apps\\word_dictionary.txt /DATA/WORDS.TXT`. It is read from SD every time FIND runs, so edits take effect immediately. This is a lightweight template recognizer, not a pretrained neural network.
 
 ## App file access
 
@@ -109,3 +109,14 @@ CYA2 apps can now use the SD card directly without a PC transfer or firmware-spe
 - `fileexists "/path"`, `filedelete "/path"`, `filemkdir "/path"`: each pushes 1 on success / true and 0 otherwise.
 
 Only one app file handle is open at a time. File data is byte-oriented; encode text as UTF-8 bytes yourself. To avoid an accidental runaway app filling the card, each app launch is limited to 512 KiB of successful writes. Files remain on the SD card after the app exits. The OS closes any still-open app file automatically when the app exits.
+
+## Line Paint BMP files
+
+Line Paint now draws on an off-screen 320x176 RGB565 canvas and displays it below the toolbar. SAVE writes `/DATA/LINEPAINT.BMP`; OPEN reloads that file. The BMP is standard uncompressed 24-bit Windows BMP, 320x176 pixels. The importer accepts 24-bit BI_RGB BMP files with a 320x176 image (top-down or bottom-up). Other sizes, bit depths, or compression formats are rejected. Transfer or retrieve drawings over USB serial with the PC tool, for example:
+
+```bat
+py tools\\cydos_pc.py --port COM4 get /DATA/LINEPAINT.BMP
+py tools\\cydos_pc.py --port COM4 put my_picture.bmp /DATA/LINEPAINT.BMP
+```
+
+The CYA2 canvas operations are `canvasclear COLOR`, `canvasline` (five stack arguments: x0,y0,x1,y1,color), and `canvasdraw`. `bmpsave "/path.bmp"` and `bmpopen "/path.bmp"` operate on the 320x176 canvas and push 1 on success or 0 on failure.
