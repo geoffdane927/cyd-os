@@ -606,7 +606,7 @@ push 60
 store 6
 push 226
 store 7
-push -8
+push -13
 store 8
 push 0
 store 9
@@ -616,7 +616,7 @@ push 160
 store 11
 push 226
 store 12
-push -9
+push -14
 store 13
 push 0
 store 14
@@ -626,7 +626,7 @@ push 260
 store 16
 push 226
 store 17
-push -7
+push -12
 store 18
 push 0
 store 19
