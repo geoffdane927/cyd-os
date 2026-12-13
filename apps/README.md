@@ -33,6 +33,9 @@ py tools\cydos_pc.py --port COM4 put line_paint.cya /APPS/line_paint.cya
 py tools\cya_pack.py apps\file_demo.asm file_demo.cya
 py tools\cydos_pc.py --port COM4 put file_demo.cya /APPS/file_demo.cya
 
+py tools\cya_pack.py apps\notepad.asm notepad.cya
+py tools\cydos_pc.py --port COM4 put notepad.cya /APPS/notepad.cya
+
 py tools\cya_pack.py apps\tap_rush.asm tap_rush.cya
 py tools\cydos_pc.py --port COM4 put tap_rush.cya /APPS/tap_rush.cya
 
