@@ -73,6 +73,30 @@ push 12
 push 12
 push black
 fillrect
+push 158
+push 48
+push 4
+push 8
+push 8421
+fillrect
+push 158
+push 88
+push 4
+push 8
+push 8421
+fillrect
+push 158
+push 128
+push 4
+push 8
+push 8421
+fillrect
+push 158
+push 168
+push 4
+push 8
+push 8421
+fillrect
 touch
 store 3
 store 2
