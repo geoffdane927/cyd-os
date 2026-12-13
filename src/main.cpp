@@ -127,7 +127,7 @@ static void runApp(const String&path){
  while(running){
   int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
   if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
-  if(wake&&(int32_t)(millis()-wake)<0){delay(3);continue;}
+  if(wake){if((int32_t)(millis()-wake)<0){delay(3);continue;}wake=0;}
   bool pressed=down&&!downPrev;downPrev=down;
   cyaVars[0]=tx;cyaVars[1]=ty;cyaVars[2]=down?1:0;cyaVars[3]=pressed?1:0;
   uint32_t frameStart=millis();int budget=1600;
