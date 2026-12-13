@@ -16,7 +16,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: platformio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          key: platformio-6.1.19-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
       - run: pip install "platformio==6.1.19" pyserial click==8.1.8 numpy
       - name: Validate PC tools and package sample SD apps
         run: |
