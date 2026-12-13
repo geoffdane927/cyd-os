@@ -518,6 +518,7 @@ load 8
 push 1
 add
 store 8
+inkclear
 jmp note_draw
 note_back_check:
 load 1
@@ -542,6 +543,7 @@ load 8
 push 1
 sub
 store 8
+inkclear
 jmp note_draw
 note_clear_check:
 load 1
