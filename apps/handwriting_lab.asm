@@ -164,41 +164,41 @@ push 212
 push 166
 push cyan
 rect
-text 246 57 "FIND"
 push 230
 push 48
 push 82
 push 30
 push green
 fillrect
-text 246 91 "ADD"
+text 246 57 "FIND"
 push 230
 push 82
 push 82
 push 30
 push green
 fillrect
-text 236 125 "SPACE"
+text 246 91 "ADD"
 push 230
 push 116
 push 82
 push 30
 push 33808
 fillrect
-text 246 159 "BACK"
+text 236 125 "SPACE"
 push 230
 push 150
 push 82
 push 30
 push 33808
 fillrect
-text 242 193 "CLEAR"
+text 246 159 "BACK"
 push 230
 push 184
 push 82
 push 30
 push red
 fillrect
+text 242 193 "CLEAR"
 note_word_draw:
 push 8
 push 32
