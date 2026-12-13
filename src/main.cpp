@@ -14,19 +14,8 @@ TFT_eSPI tft;
 XPT2046_Touchscreen touch(TOUCH_CS,TOUCH_IRQ);
 SPIClass sdSPI(HSPI);
 Preferences prefs;
-enum ThemeId : uint8_t { THEME_IOS6=0, THEME_ANDROID=1, THEME_CLASSIC=2 };
 struct Palette { uint16_t bg,panel,panelEdge,bar,text,muted,accent,accent2,tile,success,warning; };
-static Palette theme;
-static uint8_t themeId=THEME_IOS6;
-static const Palette palettes[3]={
- {0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0xFFFF,0x07E0,0xFBE0},
- {0x0000,0x18E3,0x4208,0x0000,0xFFFF,0xBDF7,0x07E0,0x03EF,0x2104,0x07E0,0xFBE0},
- {0x0841,0x18E3,0x4208,0x0010,0xFFFF,0xBDF7,0x07FF,0x780F,0x18E3,0x07E0,0xFBE0}
-};
-static const char* themeNames[3]={"iOS 6","Android 1.x","Classic"};
-static void applyTheme(){theme=palettes[themeId%3];}
-static void saveTheme(){prefs.begin("cydos",false);prefs.putUChar("theme",themeId);prefs.end();}
-static void loadTheme(){prefs.begin("cydos",true);themeId=prefs.getUChar("theme",THEME_IOS6);prefs.end();applyTheme();}
+static Palette theme={0xC618,0xEF7D,0x8410,0x001F,0x0000,0x4208,0x001F,0x5D7F,0xFFFF,0x07E0,0xFBE0};
 bool sdReady=false, calibrated=false, fileView=false;
 String currentPath="/", toastText;
 uint32_t toastUntil=0;
@@ -247,14 +236,13 @@ static void runApp(const String&path){
  noTone(26);tft.fillScreen(TFT_BLACK);free(code);free(strings);home();
 }
 static void settings(){
- tft.fillScreen(theme.bg);header("Customize");
+ tft.fillScreen(theme.bg);header("Settings");
  tft.setTextColor(theme.text,theme.bg);tft.drawString("Appearance",12,43,2);
- tft.fillRoundRect(10,66,300,42,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,79,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString(themeNames[themeId],298,79,2);
- tft.fillRoundRect(10,116,145,34,6,theme.accent);tft.setTextColor(TFT_WHITE,theme.accent);tft.drawCentreString("NEXT THEME",82,126,2);
- tft.fillRoundRect(165,116,145,34,6,theme.panelEdge);tft.drawCentreString("CALIBRATE",237,126,2);
+ tft.fillRoundRect(10,66,300,42,6,theme.panel);tft.setTextColor(theme.text,theme.panel);tft.drawString("Theme",20,79,2);tft.setTextColor(theme.accent2,theme.panel);tft.drawRightString("Default (iOS 6)",298,79,2);
+ tft.fillRoundRect(10,116,300,34,6,theme.panelEdge);tft.setTextColor(TFT_WHITE,theme.panelEdge);tft.drawCentreString("CALIBRATE TOUCH",160,126,2);
  tft.setTextColor(theme.muted,theme.bg);tft.drawString(String("SD card: ")+(sdReady?"Ready":"Not found"),12,166,2);
  tft.fillRoundRect(165,190,145,34,6,theme.panelEdge);tft.setTextColor(theme.text,theme.panelEdge);tft.drawCentreString("HOME",237,200,2);
- uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155&&x<160){themeId=(themeId+1)%3;applyTheme();saveTheme();home();return;}if(y>=116&&y<155&&x>=160){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=185){home();return;}}delay(10);}home();
+ uint32_t st=millis();while(millis()-st<30000){int x,y;if(getTouch(x,y)){if(y>=116&&y<155){if(calibrate())toast("Touch saved");else toast("Calibration cancelled");home();return;}if(y>=185){home();return;}}delay(10);}home();
 }
 static void ui(){
  int x,y;if(!getTouch(x,y))return;
@@ -277,7 +265,7 @@ static void serialService(){
  if(line=="HELP"){reply("CYDOS HELLO | INFO | PING | LIST path | GET path | PUT path size | MKDIR path | DELETE path | CALIBRATE");return;}reply("ERR UNKNOWN_COMMAND");
 }
 void setup(){
- Serial.begin(115200);Serial.setTimeout(50);loadTheme();SPI.begin(14,12,13,15);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
+ Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
  sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");home();if(!calibrated)toast("Open Setup to calibrate touch");
 }
 void loop(){serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
