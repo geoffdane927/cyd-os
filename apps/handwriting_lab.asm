@@ -164,36 +164,41 @@ push 212
 push 166
 push cyan
 rect
-text 232 48 "A-Z"
+text 246 57 "FIND"
 push 230
-push 68
+push 48
 push 82
-push 34
+push 30
 push green
 fillrect
-text 250 80 "ADD"
+text 246 91 "ADD"
 push 230
-push 108
 push 82
-push 34
+push 82
+push 30
+push green
+fillrect
+text 236 125 "SPACE"
+push 230
+push 116
+push 82
+push 30
 push 33808
 fillrect
-text 246 120 "SPACE"
+text 246 159 "BACK"
 push 230
-push 148
+push 150
 push 82
-push 34
+push 30
 push 33808
 fillrect
-text 246 160 "BACK"
+text 242 193 "CLEAR"
 push 230
-push 188
+push 184
 push 82
-push 34
+push 30
 push red
 fillrect
-text 248 200 "CLEAR"
-; Draw current word, at most ten characters.
 note_word_draw:
 push 8
 push 32
@@ -303,22 +308,36 @@ jz note_idle
 load 1
 push 30
 lt
+jz note_find_check
+load 0
+push 230
+gt
+jz note_find_check
+push 0
+store 6
+inkclear
+jmp train_draw
+note_find_check:
+load 1
+push 48
+gt
+jz note_add_check
+load 1
+push 78
+lt
 jz note_add_check
 load 0
 push 230
 gt
 jz note_add_check
-push 0
-store 6
-inkclear
-jmp train_draw
+jmp word_search_start
 note_add_check:
 load 1
-push 68
+push 82
 gt
 jz note_space_check
 load 1
-push 102
+push 112
 lt
 jz note_space_check
 load 0
@@ -421,11 +440,11 @@ inkclear
 jmp note_draw
 note_space_check:
 load 1
-push 108
+push 116
 gt
 jz note_back_check
 load 1
-push 142
+push 148
 lt
 jz note_back_check
 load 0
@@ -438,7 +457,6 @@ lt
 jz note_loop
 push 32
 store 7
-; append a space using the same length dispatch
 load 8
 push 0
 eq
@@ -522,11 +540,11 @@ inkclear
 jmp note_draw
 note_back_check:
 load 1
-push 148
+push 150
 gt
 jz note_clear_check
 load 1
-push 182
+push 180
 lt
 jz note_clear_check
 load 0
@@ -547,11 +565,11 @@ inkclear
 jmp note_draw
 note_clear_check:
 load 1
-push 188
+push 184
 gt
 jz note_idle
 load 1
-push 222
+push 214
 lt
 jz note_idle
 load 0
@@ -566,4 +584,4193 @@ note_idle:
 inkrender
 wait 16
 jmp note_loop
+; ---------------- EMBEDDED WORD SEARCH ----------------
+; Embedded common-word dictionary search. Words sorted alphabetically; strict score improvement preserves alphabetical tie-break.
+word_search_start:
+push 32767
+store 9
+wd0:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 98
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 117
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 116
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 5
+sub
+store 6
+load 6
+push 0
+lt
+jz wd0_delta_positive
+push 0
+load 6
+sub
+store 6
+wd0_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd0_next
+load 5
+store 9
+push 5
+store 8
+push 97
+store 16
+push 98
+store 17
+push 111
+store 18
+push 117
+store 19
+push 116
+store 20
+wd0_next:
+wd1:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 102
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 116
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 114
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 5
+sub
+store 6
+load 6
+push 0
+lt
+jz wd1_delta_positive
+push 0
+load 6
+sub
+store 6
+wd1_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd1_next
+load 5
+store 9
+push 5
+store 8
+push 97
+store 16
+push 102
+store 17
+push 116
+store 18
+push 101
+store 19
+push 114
+store 20
+wd1_next:
+wd2:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 103
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 97
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 105
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 110
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 5
+sub
+store 6
+load 6
+push 0
+lt
+jz wd2_delta_positive
+push 0
+load 6
+sub
+store 6
+wd2_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd2_next
+load 5
+store 9
+push 5
+store 8
+push 97
+store 16
+push 103
+store 17
+push 97
+store 18
+push 105
+store 19
+push 110
+store 20
+wd2_next:
+wd3:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 108
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 108
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd3_delta_positive
+push 0
+load 6
+sub
+store 6
+wd3_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd3_next
+load 5
+store 9
+push 3
+store 8
+push 97
+store 16
+push 108
+store 17
+push 108
+store 18
+wd3_next:
+wd4:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 108
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 115
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 111
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd4_delta_positive
+push 0
+load 6
+sub
+store 6
+wd4_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd4_next
+load 5
+store 9
+push 4
+store 8
+push 97
+store 16
+push 108
+store 17
+push 115
+store 18
+push 111
+store 19
+wd4_next:
+wd5:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 110
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd5_delta_positive
+push 0
+load 6
+sub
+store 6
+wd5_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd5_next
+load 5
+store 9
+push 2
+store 8
+push 97
+store 16
+push 110
+store 17
+wd5_next:
+wd6:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 110
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 100
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd6_delta_positive
+push 0
+load 6
+sub
+store 6
+wd6_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd6_next
+load 5
+store 9
+push 3
+store 8
+push 97
+store 16
+push 110
+store 17
+push 100
+store 18
+wd6_next:
+wd7:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 110
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 121
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd7_delta_positive
+push 0
+load 6
+sub
+store 6
+wd7_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd7_next
+load 5
+store 9
+push 3
+store 8
+push 97
+store 16
+push 110
+store 17
+push 121
+store 18
+wd7_next:
+wd8:
+push 0
+store 5
+push 1
+load 16
+push 97
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 114
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 101
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd8_delta_positive
+push 0
+load 6
+sub
+store 6
+wd8_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd8_next
+load 5
+store 9
+push 3
+store 8
+push 97
+store 16
+push 114
+store 17
+push 101
+store 18
+wd8_next:
+wd9:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 99
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 107
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd9_delta_positive
+push 0
+load 6
+sub
+store 6
+wd9_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd9_next
+load 5
+store 9
+push 4
+store 8
+push 98
+store 16
+push 97
+store 17
+push 99
+store 18
+push 107
+store 19
+wd9_next:
+wd10:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd10_delta_positive
+push 0
+load 6
+sub
+store 6
+wd10_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd10_next
+load 5
+store 9
+push 2
+store 8
+push 98
+store 16
+push 101
+store 17
+wd10_next:
+wd11:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 99
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 97
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 117
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 21
+push 115
+eq
+sub
+load 8
+push 5
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 22
+push 101
+eq
+sub
+load 8
+push 6
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 7
+sub
+store 6
+load 6
+push 0
+lt
+jz wd11_delta_positive
+push 0
+load 6
+sub
+store 6
+wd11_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd11_next
+load 5
+store 9
+push 7
+store 8
+push 98
+store 16
+push 101
+store 17
+push 99
+store 18
+push 97
+store 19
+push 117
+store 20
+push 115
+store 21
+push 101
+store 22
+wd11_next:
+wd12:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 101
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 110
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd12_delta_positive
+push 0
+load 6
+sub
+store 6
+wd12_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd12_next
+load 5
+store 9
+push 4
+store 8
+push 98
+store 16
+push 101
+store 17
+push 101
+store 18
+push 110
+store 19
+wd12_next:
+wd13:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 102
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 111
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 114
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 21
+push 101
+eq
+sub
+load 8
+push 5
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 6
+sub
+store 6
+load 6
+push 0
+lt
+jz wd13_delta_positive
+push 0
+load 6
+sub
+store 6
+wd13_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd13_next
+load 5
+store 9
+push 6
+store 8
+push 98
+store 16
+push 101
+store 17
+push 102
+store 18
+push 111
+store 19
+push 114
+store 20
+push 101
+store 21
+wd13_next:
+wd14:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 103
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd14_delta_positive
+push 0
+load 6
+sub
+store 6
+wd14_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd14_next
+load 5
+store 9
+push 3
+store 8
+push 98
+store 16
+push 105
+store 17
+push 103
+store 18
+wd14_next:
+wd15:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 107
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd15_delta_positive
+push 0
+load 6
+sub
+store 6
+wd15_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd15_next
+load 5
+store 9
+push 4
+store 8
+push 98
+store 16
+push 111
+store 17
+push 111
+store 18
+push 107
+store 19
+wd15_next:
+wd16:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 117
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 116
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd16_delta_positive
+push 0
+load 6
+sub
+store 6
+wd16_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd16_next
+load 5
+store 9
+push 3
+store 8
+push 98
+store 16
+push 117
+store 17
+push 116
+store 18
+wd16_next:
+wd17:
+push 0
+store 5
+push 1
+load 16
+push 98
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 121
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd17_delta_positive
+push 0
+load 6
+sub
+store 6
+wd17_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd17_next
+load 5
+store 9
+push 2
+store 8
+push 98
+store 16
+push 121
+store 17
+wd17_next:
+wd18:
+push 0
+store 5
+push 1
+load 16
+push 99
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 108
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 108
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd18_delta_positive
+push 0
+load 6
+sub
+store 6
+wd18_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd18_next
+load 5
+store 9
+push 4
+store 8
+push 99
+store 16
+push 97
+store 17
+push 108
+store 18
+push 108
+store 19
+wd18_next:
+wd19:
+push 0
+store 5
+push 1
+load 16
+push 99
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 110
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd19_delta_positive
+push 0
+load 6
+sub
+store 6
+wd19_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd19_next
+load 5
+store 9
+push 3
+store 8
+push 99
+store 16
+push 97
+store 17
+push 110
+store 18
+wd19_next:
+wd20:
+push 0
+store 5
+push 1
+load 16
+push 99
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 109
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd20_delta_positive
+push 0
+load 6
+sub
+store 6
+wd20_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd20_next
+load 5
+store 9
+push 4
+store 8
+push 99
+store 16
+push 111
+store 17
+push 109
+store 18
+push 101
+store 19
+wd20_next:
+wd21:
+push 0
+store 5
+push 1
+load 16
+push 100
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 121
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd21_delta_positive
+push 0
+load 6
+sub
+store 6
+wd21_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd21_next
+load 5
+store 9
+push 3
+store 8
+push 100
+store 16
+push 97
+store 17
+push 121
+store 18
+wd21_next:
+wd22:
+push 0
+store 5
+push 1
+load 16
+push 100
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 100
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd22_delta_positive
+push 0
+load 6
+sub
+store 6
+wd22_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd22_next
+load 5
+store 9
+push 3
+store 8
+push 100
+store 16
+push 105
+store 17
+push 100
+store 18
+wd22_next:
+wd23:
+push 0
+store 5
+push 1
+load 16
+push 100
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd23_delta_positive
+push 0
+load 6
+sub
+store 6
+wd23_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd23_next
+load 5
+store 9
+push 2
+store 8
+push 100
+store 16
+push 111
+store 17
+wd23_next:
+wd24:
+push 0
+store 5
+push 1
+load 16
+push 100
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 119
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 110
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd24_delta_positive
+push 0
+load 6
+sub
+store 6
+wd24_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd24_next
+load 5
+store 9
+push 4
+store 8
+push 100
+store 16
+push 111
+store 17
+push 119
+store 18
+push 110
+store 19
+wd24_next:
+wd25:
+push 0
+store 5
+push 1
+load 16
+push 101
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 99
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 104
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd25_delta_positive
+push 0
+load 6
+sub
+store 6
+wd25_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd25_next
+load 5
+store 9
+push 4
+store 8
+push 101
+store 16
+push 97
+store 17
+push 99
+store 18
+push 104
+store 19
+wd25_next:
+wd26:
+push 0
+store 5
+push 1
+load 16
+push 101
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 118
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 101
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 110
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd26_delta_positive
+push 0
+load 6
+sub
+store 6
+wd26_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd26_next
+load 5
+store 9
+push 4
+store 8
+push 101
+store 16
+push 118
+store 17
+push 101
+store 18
+push 110
+store 19
+wd26_next:
+wd27:
+push 0
+store 5
+push 1
+load 16
+push 102
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 110
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 100
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd27_delta_positive
+push 0
+load 6
+sub
+store 6
+wd27_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd27_next
+load 5
+store 9
+push 4
+store 8
+push 102
+store 16
+push 105
+store 17
+push 110
+store 18
+push 100
+store 19
+wd27_next:
+wd28:
+push 0
+store 5
+push 1
+load 16
+push 102
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 114
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 115
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 116
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 5
+sub
+store 6
+load 6
+push 0
+lt
+jz wd28_delta_positive
+push 0
+load 6
+sub
+store 6
+wd28_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd28_next
+load 5
+store 9
+push 5
+store 8
+push 102
+store 16
+push 105
+store 17
+push 114
+store 18
+push 115
+store 19
+push 116
+store 20
+wd28_next:
+wd29:
+push 0
+store 5
+push 1
+load 16
+push 102
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 114
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd29_delta_positive
+push 0
+load 6
+sub
+store 6
+wd29_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd29_next
+load 5
+store 9
+push 3
+store 8
+push 102
+store 16
+push 111
+store 17
+push 114
+store 18
+wd29_next:
+wd30:
+push 0
+store 5
+push 1
+load 16
+push 102
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 114
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 109
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd30_delta_positive
+push 0
+load 6
+sub
+store 6
+wd30_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd30_next
+load 5
+store 9
+push 4
+store 8
+push 102
+store 16
+push 114
+store 17
+push 111
+store 18
+push 109
+store 19
+wd30_next:
+wd31:
+push 0
+store 5
+push 1
+load 16
+push 103
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 116
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd31_delta_positive
+push 0
+load 6
+sub
+store 6
+wd31_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd31_next
+load 5
+store 9
+push 3
+store 8
+push 103
+store 16
+push 101
+store 17
+push 116
+store 18
+wd31_next:
+wd32:
+push 0
+store 5
+push 1
+load 16
+push 103
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 118
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd32_delta_positive
+push 0
+load 6
+sub
+store 6
+wd32_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd32_next
+load 5
+store 9
+push 4
+store 8
+push 103
+store 16
+push 105
+store 17
+push 118
+store 18
+push 101
+store 19
+wd32_next:
+wd33:
+push 0
+store 5
+push 1
+load 16
+push 103
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd33_delta_positive
+push 0
+load 6
+sub
+store 6
+wd33_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd33_next
+load 5
+store 9
+push 2
+store 8
+push 103
+store 16
+push 111
+store 17
+wd33_next:
+wd34:
+push 0
+store 5
+push 1
+load 16
+push 103
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 100
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd34_delta_positive
+push 0
+load 6
+sub
+store 6
+wd34_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd34_next
+load 5
+store 9
+push 4
+store 8
+push 103
+store 16
+push 111
+store 17
+push 111
+store 18
+push 100
+store 19
+wd34_next:
+wd35:
+push 0
+store 5
+push 1
+load 16
+push 103
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 114
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 101
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 97
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 116
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 5
+sub
+store 6
+load 6
+push 0
+lt
+jz wd35_delta_positive
+push 0
+load 6
+sub
+store 6
+wd35_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd35_next
+load 5
+store 9
+push 5
+store 8
+push 103
+store 16
+push 114
+store 17
+push 101
+store 18
+push 97
+store 19
+push 116
+store 20
+wd35_next:
+wd36:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 100
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd36_delta_positive
+push 0
+load 6
+sub
+store 6
+wd36_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd36_next
+load 5
+store 9
+push 3
+store 8
+push 104
+store 16
+push 97
+store 17
+push 100
+store 18
+wd36_next:
+wd37:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 115
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd37_delta_positive
+push 0
+load 6
+sub
+store 6
+wd37_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd37_next
+load 5
+store 9
+push 3
+store 8
+push 104
+store 16
+push 97
+store 17
+push 115
+store 18
+wd37_next:
+wd38:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 97
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 118
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd38_delta_positive
+push 0
+load 6
+sub
+store 6
+wd38_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd38_next
+load 5
+store 9
+push 4
+store 8
+push 104
+store 16
+push 97
+store 17
+push 118
+store 18
+push 101
+store 19
+wd38_next:
+wd39:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd39_delta_positive
+push 0
+load 6
+sub
+store 6
+wd39_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd39_next
+load 5
+store 9
+push 2
+store 8
+push 104
+store 16
+push 101
+store 17
+wd39_next:
+wd40:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 114
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd40_delta_positive
+push 0
+load 6
+sub
+store 6
+wd40_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd40_next
+load 5
+store 9
+push 3
+store 8
+push 104
+store 16
+push 101
+store 17
+push 114
+store 18
+wd40_next:
+wd41:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 101
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 114
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd41_delta_positive
+push 0
+load 6
+sub
+store 6
+wd41_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd41_next
+load 5
+store 9
+push 4
+store 8
+push 104
+store 16
+push 101
+store 17
+push 114
+store 18
+push 101
+store 19
+wd41_next:
+wd42:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 109
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd42_delta_positive
+push 0
+load 6
+sub
+store 6
+wd42_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd42_next
+load 5
+store 9
+push 4
+store 8
+push 104
+store 16
+push 111
+store 17
+push 109
+store 18
+push 101
+store 19
+wd42_next:
+wd43:
+push 0
+store 5
+push 1
+load 16
+push 104
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 111
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 119
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 3
+sub
+store 6
+load 6
+push 0
+lt
+jz wd43_delta_positive
+push 0
+load 6
+sub
+store 6
+wd43_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd43_next
+load 5
+store 9
+push 3
+store 8
+push 104
+store 16
+push 111
+store 17
+push 119
+store 18
+wd43_next:
+wd44:
+push 0
+store 5
+push 1
+load 16
+push 105
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 102
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd44_delta_positive
+push 0
+load 6
+sub
+store 6
+wd44_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd44_next
+load 5
+store 9
+push 2
+store 8
+push 105
+store 16
+push 102
+store 17
+wd44_next:
+wd45:
+push 0
+store 5
+push 1
+load 16
+push 105
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 110
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd45_delta_positive
+push 0
+load 6
+sub
+store 6
+wd45_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd45_next
+load 5
+store 9
+push 2
+store 8
+push 105
+store 16
+push 110
+store 17
+wd45_next:
+wd46:
+push 0
+store 5
+push 1
+load 16
+push 105
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 110
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 116
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 111
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd46_delta_positive
+push 0
+load 6
+sub
+store 6
+wd46_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd46_next
+load 5
+store 9
+push 4
+store 8
+push 105
+store 16
+push 110
+store 17
+push 116
+store 18
+push 111
+store 19
+wd46_next:
+wd47:
+push 0
+store 5
+push 1
+load 16
+push 105
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 115
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd47_delta_positive
+push 0
+load 6
+sub
+store 6
+wd47_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd47_next
+load 5
+store 9
+push 2
+store 8
+push 105
+store 16
+push 115
+store 17
+wd47_next:
+wd48:
+push 0
+store 5
+push 1
+load 16
+push 105
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 116
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 2
+sub
+store 6
+load 6
+push 0
+lt
+jz wd48_delta_positive
+push 0
+load 6
+sub
+store 6
+wd48_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd48_next
+load 5
+store 9
+push 2
+store 8
+push 105
+store 16
+push 116
+store 17
+wd48_next:
+wd49:
+push 0
+store 5
+push 1
+load 16
+push 106
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 117
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 115
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 116
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd49_delta_positive
+push 0
+load 6
+sub
+store 6
+wd49_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd49_next
+load 5
+store 9
+push 4
+store 8
+push 106
+store 16
+push 117
+store 17
+push 115
+store 18
+push 116
+store 19
+wd49_next:
+wd50:
+push 0
+store 5
+push 1
+load 16
+push 107
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 110
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 111
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 119
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd50_delta_positive
+push 0
+load 6
+sub
+store 6
+wd50_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd50_next
+load 5
+store 9
+push 4
+store 8
+push 107
+store 16
+push 110
+store 17
+push 111
+store 18
+push 119
+store 19
+wd50_next:
+wd51:
+push 0
+store 5
+push 1
+load 16
+push 108
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 107
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 101
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 4
+sub
+store 6
+load 6
+push 0
+lt
+jz wd51_delta_positive
+push 0
+load 6
+sub
+store 6
+wd51_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd51_next
+load 5
+store 9
+push 4
+store 8
+push 108
+store 16
+push 105
+store 17
+push 107
+store 18
+push 101
+store 19
+wd51_next:
+wd52:
+push 0
+store 5
+push 1
+load 16
+push 108
+eq
+sub
+load 8
+push 0
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 17
+push 105
+eq
+sub
+load 8
+push 1
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 18
+push 116
+eq
+sub
+load 8
+push 2
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 19
+push 116
+eq
+sub
+load 8
+push 3
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 20
+push 108
+eq
+sub
+load 8
+push 4
+gt
+mul
+load 5
+add
+store 5
+push 1
+load 21
+push 101
+eq
+sub
+load 8
+push 5
+gt
+mul
+load 5
+add
+store 5
+load 8
+push 6
+sub
+store 6
+load 6
+push 0
+lt
+jz wd52_delta_positive
+push 0
+load 6
+sub
+store 6
+wd52_delta_positive:
+load 5
+load 6
+add
+store 5
+load 5
+load 9
+lt
+jz wd52_next
+load 5
+store 9
+push 6
+store 8
+push 108
+store 16
+push 105
+store 17
+push 116
+store 18
+push 116
+store 19
+push 108
+store 20
+push 101
+store 21
+wd52_next:
+jmp note_draw
 end
