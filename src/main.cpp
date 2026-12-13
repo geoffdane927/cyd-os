@@ -249,7 +249,7 @@ static int handwritingWordRecognize(){
    bool col=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)x;if(handwritingWordBits[k>>3]&(1u<<(k&7))){col=true;break;}}
    if(col){lastInk=x;x++;continue;}
    int gap=x;while(gap<160){bool next=false;for(int y=0;y<64;y++){unsigned k=(unsigned)y*160u+(unsigned)gap;if(handwritingWordBits[k>>3]&(1u<<(k&7))){next=true;break;}}if(next)break;gap++;}
-   if(gap-lastInk-1<=2){x=gap;continue;}
+   if(gap-lastInk-1<=1){x=gap;continue;}
    break;
   }
   int end=lastInk,minY=64,maxY=-1;
@@ -275,19 +275,19 @@ static bool handwritingNotepadAction(int mode){
   if(!handwritingWord.length()||handwritingWord.indexOf('?')>=0)return false;
   File f=SD.open(path,FILE_APPEND);if(!f)return false;
   bool ok=f.write((const uint8_t*)handwritingWord.c_str(),handwritingWord.length())==handwritingWord.length();
-  ok=ok&&f.write((uint8_t)'\\n')==1;f.flush();f.close();notepadReadActive=false;return ok;
+  ok=ok&&f.write((uint8_t)'\n')==1;f.flush();f.close();notepadReadActive=false;return ok;
  }
  if(mode==1){
   if(!SD.exists(path))return false;
   File f=SD.open(path,FILE_READ);if(!f)return false;
   String data;while(f.available()&&data.length()<8192)data+=(char)f.read();f.close();
-  while(data.endsWith("\\n")||data.endsWith("\\r"))data.remove(data.length()-1);
-  int cut=data.lastIndexOf('\\n');if(cut>=0)data.remove(cut);else data="";
+  while(data.endsWith("\n")||data.endsWith("\\r"))data.remove(data.length()-1);
+  int cut=data.lastIndexOf('\n');if(cut>=0)data.remove(cut);else data="";
   if(SD.exists(path))SD.remove(path);
   if(!data.length()){notepadReadActive=false;return true;}
   File out=SD.open(path,FILE_WRITE);if(!out)return false;
   bool ok=out.write((const uint8_t*)data.c_str(),data.length())==data.length();
-  if(ok)ok=out.write((uint8_t)'\\n')==1;out.flush();out.close();notepadReadActive=false;return ok;
+  if(ok)ok=out.write((uint8_t)'\n')==1;out.flush();out.close();notepadReadActive=false;return ok;
  }
  if(mode==2){
   if(!notepadReadActive){notepadPage=0;notepadReadActive=true;}
@@ -299,11 +299,11 @@ static bool handwritingNotepadAction(int mode){
   tft.drawString("Tap top-left to return",8,25,1);
   int line=0,row=0;String current;
   for(unsigned i=0;i<=data.length();i++){
-   char c=i<data.length()?data[i]:'\\n';
+   char c=i<data.length()?data[i]:'\n';
    if(c=='\\r')continue;
-   if(c=='\\n'||current.length()>=30){
-    if(row>=(int)notepadPage*9&&row<(int)notepadPage*9+9)tft.drawString(current,8,52+line*20,2);
-    row++;line++;current="";
+   if(c=='\n'||current.length()>=30){
+    if(row>=(int)notepadPage*9&&row<(int)notepadPage*9+9){tft.drawString(current,8,52+line*20,2);line++;}
+    row++;current="";
    }else current+=c;
   }
   int pages=max(1,(row+8)/9);if(notepadPage>=pages)notepadPage=0;
