@@ -274,6 +274,7 @@ static bool handwritingNotepadAction(int mode){
  if(mode==0){
   if(!handwritingWord.length()||handwritingWord.indexOf('?')>=0)return false;
   File f=SD.open(path,FILE_APPEND);if(!f)return false;
+  if(f.size()+handwritingWord.length()+1>8192){f.close();return false;}
   bool ok=f.write((const uint8_t*)handwritingWord.c_str(),handwritingWord.length())==handwritingWord.length();
   ok=ok&&f.write((uint8_t)'\n')==1;f.flush();f.close();notepadReadActive=false;return ok;
  }
@@ -281,7 +282,7 @@ static bool handwritingNotepadAction(int mode){
   if(!SD.exists(path))return false;
   File f=SD.open(path,FILE_READ);if(!f)return false;
   String data;while(f.available()&&data.length()<8192)data+=(char)f.read();f.close();
-  while(data.endsWith("\n")||data.endsWith("\\r"))data.remove(data.length()-1);
+  while(data.endsWith("\n")||data.endsWith("\r"))data.remove(data.length()-1);
   int cut=data.lastIndexOf('\n');if(cut>=0)data.remove(cut);else data="";
   if(SD.exists(path))SD.remove(path);
   if(!data.length()){notepadReadActive=false;return true;}
@@ -301,7 +302,7 @@ static bool handwritingNotepadAction(int mode){
   int line=0,row=0;String current;
   for(unsigned i=0;i<=data.length();i++){
    char c=i<data.length()?data[i]:'\n';
-   if(c=='\\r')continue;
+   if(c=='\r')continue;
    if(c=='\n'||current.length()>=30){
     if(row>=(int)notepadPage*9&&row<(int)notepadPage*9+9){tft.drawString(current,8,52+line*20,2);line++;}
     row++;current="";
