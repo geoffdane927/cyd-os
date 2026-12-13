@@ -2,7 +2,7 @@
 """Build compact CYA2 bytecode apps. Usage: py tools/cya_pack.py apps/hello.asm hello.cya"""
 import argparse, re, shlex, struct
 from pathlib import Path
-OPS={"end":0,"push":1,"load":2,"store":3,"add":4,"sub":5,"mul":6,"div":7,"mod":8,"eq":9,"lt":10,"gt":11,"jmp":12,"jz":13,"dup":14,"drop":15,"clear":16,"pixel":17,"line":18,"fillrect":19,"rect":20,"circle":21,"text":22,"touch":23,"wait":24,"tone":25,"random":26,"time":27}
+OPS={"end":0,"push":1,"load":2,"store":3,"add":4,"sub":5,"mul":6,"div":7,"mod":8,"eq":9,"lt":10,"gt":11,"jmp":12,"jz":13,"dup":14,"drop":15,"clear":16,"pixel":17,"line":18,"fillrect":19,"rect":20,"circle":21,"text":22,"touch":23,"wait":24,"tone":25,"random":26,"time":27,"inkclear":28,"inkmark":29,"inksave":30,"inkmatch":31,"inkrender":32,"glyphtext":33}
 INS=struct.Struct("<BBHi"); HEADER=struct.Struct("<4sHHIIIII")
 COLORS={"black":0,"white":65535,"red":63488,"green":2016,"blue":31,"yellow":65504,"cyan":2047,"magenta":63519}
 def num(s): return COLORS[s.lower()] if s.lower() in COLORS else int(s,0)
@@ -34,6 +34,10 @@ def assemble(src):
   elif op in ("jmp","jz"):
    if len(a)!=1 or a[0] not in labels: raise ValueError("unknown label "+str(a))
    imm=labels[a[0]]
+  elif op=="glyphtext":
+   if len(a)!=3: raise ValueError("glyphtext syntax: glyphtext X Y CHAR_CODE")
+   for value in a: code.extend(INS.pack(OPS["push"],0,0,num(value)))
+   code.extend(INS.pack(OPS[op],0,0,0)); continue
   elif op=="text":
    if len(a)!=3: raise ValueError('text syntax: text X Y "message"')
    x0,y0=num(a[0]),num(a[1]); off=len(strings); strings.extend(a[2].encode("utf-8")+b"\0")
