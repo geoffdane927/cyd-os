@@ -20,13 +20,6 @@ push 32
 load 4
 glyphtext
 text 232 48 "SAMPLE"
-load 5
-push 49
-add
-push 280
-push 68
-swap
-glyphtext
 push 8
 push 54
 push 212
@@ -197,7 +190,7 @@ push 230
 gt
 jz note_train_check
 load 1
-push 8
+push 32
 lt
 jz note_train_check
 jmp train_draw
