@@ -15,7 +15,7 @@ def assemble(src):
   if match:
    label=match.group(1)
    if label in labels: raise ValueError("duplicate label "+label)
-   labels[label]=sum(3 if row[0]=="text" else 1 for row in rows)
+   labels[label]=sum(4 if row[0]=="glyphtext" else 3 if row[0]=="text" else 1 for row in rows)
    line=(match.group(2) or "").strip()
    if not line: continue
   a=shlex.split(line); op=a.pop(0).lower()
