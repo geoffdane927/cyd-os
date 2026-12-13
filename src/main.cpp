@@ -34,7 +34,7 @@ struct Affine {float a,b,c,d,e,f;} tm;
 
 static bool safePath(String p){return p.startsWith("/")&&p.length()<=180&&p.indexOf("..")<0&&p.indexOf('\\')<0;}
 static void toast(const String&s){toastText=s;toastUntil=millis()+1800;}
-static void header(const String&s){tft.fillRect(0,0,W,30,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString("CYD-OS",8,8,2);tft.setTextColor(theme.accent2,theme.bar);tft.drawRightString(s,W-8,8,2);}
+static void header(const String&s){tft.fillRect(0,0,W,30,theme.bar);tft.setTextColor(theme.text,theme.bar);tft.drawString(fileView?"< BACK":"CYD-OS",8,8,2);tft.setTextColor(theme.accent2,theme.bar);tft.drawRightString(s,W-8,8,2);}
 static bool solve3(float m[3][4],float o[3]){
  for(int i=0;i<3;i++){int p=i;for(int r=i+1;r<3;r++)if(fabsf(m[r][i])>fabsf(m[p][i]))p=r;if(fabsf(m[p][i])<0.00001f)return false;
   if(p!=i)for(int c=i;c<4;c++){float z=m[i][c];m[i][c]=m[p][c];m[p][c]=z;}
@@ -88,6 +88,20 @@ enum CyaOpcode : uint8_t {
 static int32_t cyaStack[128],cyaVars[32];
 static bool cyaPop(int32_t&v,int&sp){if(sp<=0)return false;v=cyaStack[--sp];return true;}
 static bool cyaPush(int32_t v,int&sp,int cap){if(sp>=cap)return false;cyaStack[sp++]=v;return true;}
+static int32_t cyaArithmetic(uint8_t op,int32_t a,int32_t b){
+ int64_t r=0;
+ if(op==CYA_ADD)r=(int64_t)a+b;
+ else if(op==CYA_SUB)r=(int64_t)a-b;
+ else if(op==CYA_MUL)r=(int64_t)a*b;
+ else if(op==CYA_DIV)r=(b==0)?0:((int64_t)a/b);
+ else if(op==CYA_MOD)r=(b==0)?0:((a==INT32_MIN&&b==-1)?0:(a%b));
+ else if(op==CYA_EQ)return a==b;
+ else if(op==CYA_LT)return a<b;
+ else if(op==CYA_GT)return a>b;
+ if(r>INT32_MAX)return INT32_MAX;
+ if(r<INT32_MIN)return INT32_MIN;
+ return (int32_t)r;
+}
 static bool cyaReadTouch(int&x,int&y,bool&down){
  down=touch.touched();if(!down)return false;TS_Point p=touch.getPoint();
  if(calibrated){x=(int)(tm.a*p.x+tm.b*p.y+tm.c);y=(int)(tm.d*p.x+tm.e*p.y+tm.f);}
@@ -113,7 +127,7 @@ static void runApp(const String&path){
  while(running){
   int tx=0,ty=0;bool down=false;cyaReadTouch(tx,ty,down);
   if(down&&tx<24&&ty<24){if(!holdStart)holdStart=millis();if(millis()-holdStart>1100)break;}else holdStart=0;
-  if(millis()<wake){delay(3);continue;}
+  if((int32_t)(millis()-wake)<0){delay(3);continue;}
   bool pressed=down&&!downPrev;downPrev=down;
   cyaVars[0]=tx;cyaVars[1]=ty;cyaVars[2]=down?1:0;cyaVars[3]=pressed?1:0;
   uint32_t frameStart=millis();int budget=1600;
@@ -128,9 +142,7 @@ static void runApp(const String&path){
     case CYA_ADD:case CYA_SUB:case CYA_MUL:case CYA_DIV:case CYA_MOD:
     case CYA_EQ:case CYA_LT:case CYA_GT:
       if(!cyaPop(b,sp)||!cyaPop(a,sp)){running=false;break;}
-      if(in.op==CYA_ADD)c=a+b;else if(in.op==CYA_SUB)c=a-b;else if(in.op==CYA_MUL)c=a*b;
-      else if(in.op==CYA_DIV)c=b?a/b:0;else if(in.op==CYA_MOD)c=b?a%b:0;
-      else if(in.op==CYA_EQ)c=a==b;else if(in.op==CYA_LT)c=a<b;else c=a>b;
+      c=cyaArithmetic(in.op,a,b);
       if(!cyaPush(c,sp,h.stackWords))running=false;break;
     case CYA_JMP:if(in.imm<0||(uint32_t)in.imm>=count)running=false;else pc=(uint32_t)in.imm;break;
     case CYA_JZ:if(!cyaPop(a,sp)){running=false;break;}if(!a){if(in.imm<0||(uint32_t)in.imm>=count)running=false;else pc=(uint32_t)in.imm;}break;
@@ -186,7 +198,7 @@ static void serialService(){
  if(line=="INFO"){reply("CYDOS/1 SD="+String(sdReady?"1":"0")+" SCREEN=320x240");return;}
  if(line.startsWith("LIST ")){String p=line.substring(5);if(!safePath(p)||!sdReady){reply("ERR PATH_OR_SD");return;}File d=SD.open(p);if(!d||!d.isDirectory()){reply("ERR NOT_DIR");return;}File f=d.openNextFile();while(f){String n=f.name();int k=n.lastIndexOf('/');if(k>=0)n=n.substring(k+1);Serial.print(f.isDirectory()?"D\t":"F\t");Serial.print(n);Serial.print("\t");Serial.println((unsigned long)f.size());f.close();f=d.openNextFile();}f.close();d.close();reply(".");return;}
  if(line.startsWith("GET ")){String p=line.substring(4);if(!safePath(p)||!sdReady){reply("ERR PATH_OR_SD");return;}File f=SD.open(p,FILE_READ);if(!f||f.isDirectory()){reply("ERR NOT_FILE");return;}size_t sz=f.size();Serial.print("DATA ");Serial.println((unsigned long)sz);uint8_t b[512];while(f.available()){size_t n=f.read(b,sizeof(b));if(n)Serial.write(b,n);else break;}f.close();Serial.print("DONE\n");return;}
- if(line.startsWith("PUT ")){int k=line.lastIndexOf(' ');if(k<5){reply("ERR SYNTAX");return;}String p=line.substring(4,k);size_t sz=(size_t)line.substring(k+1).toInt();if(!safePath(p)||!sdReady||sz>8*1024*1024){reply("ERR PATH_OR_SIZE");return;}String tmp=p+".part";File f=SD.open(tmp,FILE_WRITE);if(!f){reply("ERR OPEN");return;}reply("READY");uint8_t b[512];size_t left=sz;bool ok=true;while(left){size_t n=min(left,sizeof(b));if(!recvExact(b,n)){ok=false;break;}if(f.write(b,n)!=n){ok=false;break;}left-=n;}f.flush();f.close();if(ok){if(SD.exists(p))SD.remove(p);reply(SD.rename(tmp,p)?"OK":"ERR RENAME");}else{SD.remove(tmp);reply("ERR TIMEOUT");}return;}
+ if(line.startsWith("PUT ")){int k=line.lastIndexOf(' ');if(k<5){reply("ERR SYNTAX");return;}String p=line.substring(4,k);size_t sz=(size_t)line.substring(k+1).toInt();if(!safePath(p)||!sdReady||sz>8*1024*1024){reply("ERR PATH_OR_SIZE");return;}String tmp=p+".part";if(SD.exists(tmp))SD.remove(tmp);File f=SD.open(tmp,FILE_WRITE);if(!f){reply("ERR OPEN");return;}reply("READY");uint8_t b[512];size_t left=sz;bool ok=true;while(left){size_t n=min(left,sizeof(b));if(!recvExact(b,n)){ok=false;break;}if(f.write(b,n)!=n){ok=false;break;}left-=n;}f.flush();f.close();if(ok){if(SD.exists(p))SD.remove(p);reply(SD.rename(tmp,p)?"OK":"ERR RENAME");}else{SD.remove(tmp);reply("ERR TIMEOUT");}return;}
  if(line.startsWith("MKDIR ")){String p=line.substring(6);reply(safePath(p)&&sdReady&&SD.mkdir(p)?"OK":"ERR MKDIR");return;}
  if(line.startsWith("DELETE ")){String p=line.substring(7);reply(safePath(p)&&sdReady&&SD.remove(p)?"OK":"ERR DELETE");return;}
  if(line=="CALIBRATE"){bool ok=calibrate();home();reply(ok?"OK":"ERR CALIBRATION");return;}
