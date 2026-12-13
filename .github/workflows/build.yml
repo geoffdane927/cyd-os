@@ -15,13 +15,14 @@ jobs:
         with:
           path: ~/.platformio
           key: platformio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
-      - run: pip install platformio pyserial
+      - run: pip install platformio pyserial click==8.1.8
       - name: Validate PC tools and package sample SD apps
         run: |
           python -m py_compile tools/cya_pack.py tools/cydos_pc.py
           mkdir -p dist/APPS
           python tools/cya_pack.py apps/hello.asm dist/APPS/hello.cya
           python tools/cya_pack.py apps/touch_paint.asm dist/APPS/touch_paint.cya
+          python tools/cya_pack.py apps/handwriting_lab.asm dist/APPS/handwriting_lab.cya
       - run: pio run -e cyd_2432s024r
       - name: Assemble distributable bundle
         run: cp .pio/build/cyd_2432s024r/firmware.bin dist/firmware.bin
