@@ -110,8 +110,6 @@ jz target_hit
 jmp frame_wait
 
 target_hit:
-push 0
-store 6
 load 6
 push 1
 add
