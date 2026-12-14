@@ -62,11 +62,15 @@ editorButton:
  load 1
  push 45
  lt
- jz editorOutside
+ jz editorCheckX
+ jmp editorOutside
+editorCheckX:
  load 0
  push 80
  lt
- jz editorOutside
+ jz editorCheckRight
+ jmp editorOutside
+editorCheckRight:
  load 0
  push 240
  lt
