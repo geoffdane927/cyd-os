@@ -100,7 +100,7 @@ Assembly operations:
 `push`, `load`, `store`, `add`, `sub`, `mul`, `div`, `mod`, `eq`,
 `lt`, `gt`, `jmp`, `jz`, `dup`, `drop`, `clear`, `pixel`, `line`,
 `fillrect`, `rect`, `circle`, `text`, `touch`, `wait`, `tone`,
-`random`, `time`, `glyphtext` (draw one ASCII character), `gamepad SLOT FIELD`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, `keyboard`, and `end`.
+`random`, `time`, `glyphtext` (draw one ASCII character), `gamepad SLOT FIELD`, `fileopen`, `fileread`, `filewrite`, `fileclose`, `filesize`, `fileseek`, `fileexists`, `filedelete`, `filemkdir`, `fileflush`, `canvasclear`, `canvasline`, `canvasdraw`, `bmpsave`, `bmpopen`, `keyboard`, `mapreset`, `mapline`, `mapdraw`, `mapsave`, `mapload`, `mode7`, `mode7drive`, `mode7reset`, and `end`.
 
 Drawing arguments are pushed in natural order and popped in reverse:
 `pixel(x,y,color)`, `line(x0,y0,x1,y1,color)`,
