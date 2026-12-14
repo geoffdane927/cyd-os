@@ -244,6 +244,7 @@ static bool paintBmpOpen(const char*path){
  }
  static bool m7MapSave(const char*path){
   if(!path||!sdReady||!m7Map||!safePath(String(path)))return false;
+  if(!SD.exists("/DATA")&&!SD.mkdir("/DATA"))return false;
   String p(path);if(SD.exists(p)&&!SD.remove(p))return false;
   File f=SD.open(p,FILE_WRITE);if(!f)return false;
   const uint8_t header[8]={'T','R','K','1',128,0,128,0};
