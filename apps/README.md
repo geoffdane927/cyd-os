@@ -81,6 +81,9 @@ py tools\cydos_pc.py --port COM4 put breakout_deluxe.cya /APPS/breakout_deluxe.c
 
 py tools\cya_pack.py apps\dungeon_shift.asm dungeon_shift.cya
 py tools\cydos_pc.py --port COM4 put dungeon_shift.cya /APPS/dungeon_shift.cya
+
+py tools\cya_pack.py apps\mode7_racer.asm mode7_racer.cya
+py tools\cydos_pc.py --port COM4 put mode7_racer.cya /APPS/mode7_racer.cya
 ```
 
 Open the CYD-OS Apps browser and tap an app to launch it. Hold the top-left
