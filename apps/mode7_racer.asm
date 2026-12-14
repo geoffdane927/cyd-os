@@ -29,7 +29,6 @@ menu:
 editor:
  mapload "/DATA/RACER.TRK"
  jz editorFresh
- drop
  jmp editorStart
 editorFresh:
  mapreset
