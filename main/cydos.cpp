@@ -10,10 +10,7 @@
 #include <XPT2046_Touchscreen.h>
 #include <Bluepad32.h>
 
-static constexpr int TOUCH_IRQ=36, SD_CS=5;
-// The CYD's XPT2046 digitizer is wired to its own VSPI pins; the TFT uses HSPI.
-// Keep these buses separate so display initialization/rendering cannot steal touch I/O.
-static constexpr int TOUCH_SCK=25, TOUCH_MISO=39, TOUCH_MOSI=32;
+static constexpr int TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
 static constexpr int SD_SCK=18, SD_MISO=19, SD_MOSI=23;
 static constexpr int W=320, H=240;
 TFT_eSPI tft;
@@ -582,7 +579,7 @@ static void serialService(){
 }
 void setup(){
  pinMode(0,INPUT_PULLUP);bootWasDown=(digitalRead(0)==LOW);
- Serial.begin(115200);Serial.setTimeout(50);BP32.setup(&gamepadConnected,&gamepadDisconnected,true);SPI.begin(TOUCH_SCK,TOUCH_MISO,TOUCH_MOSI,TOUCH_CS);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
+ Serial.begin(115200);Serial.setTimeout(50);BP32.setup(&gamepadConnected,&gamepadDisconnected,true);SPI.begin(14,12,13,15);tft.init();tft.setRotation(3);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(3);loadCal();
  sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");WiFi.mode(WIFI_STA);WiFi.setSleep(true);prefs.begin("cydos",true);String savedSsid=prefs.getString("wssid","");String savedPass=prefs.getString("wpass","");prefs.end();if(savedSsid.length())WiFi.begin(savedSsid.c_str(),savedPass.c_str());home();if(!calibrated)toast("Open Setup to calibrate touch");
 }
 void loop(){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();}serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
