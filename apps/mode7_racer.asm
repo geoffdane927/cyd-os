@@ -12,13 +12,13 @@ menu:
  text 8 128 "DRIVE"
  text 8 156 "TAP RIGHT HALF"
  text 8 210 "Start near the red center marker"
- wait 30
+ wait 10
  touch
  store 3
  store 2
  store 1
  store 0
- load 3
+ load 2
  jz menu
  load 0
  push 160
@@ -204,12 +204,12 @@ noTrack:
  text 8 30 "NO SAVED TRACK"
  text 8 70 "DRAW A TRACK FIRST"
  text 8 110 "TAP TO RETURN"
- wait 100
+ wait 10
  touch
  store 3
  store 2
  store 1
  store 0
- load 3
+ load 2
  jz noTrack
  jmp menu
