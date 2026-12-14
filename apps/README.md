@@ -50,7 +50,7 @@ CYA2 virtual machine; installing them does not require reflashing CYD-OS.
 | `dungeon_shift.asm` | Dungeon Shift | Turn-based dungeon crawler: navigate a grid, collect a key and healing potion, evade a pursuing slime, and reach the exit. |
 | `pong_classic.asm` | Pong Classic | Touch-controlled Pong with randomized paddle-hit angles, a slower and deliberately beatable CPU, and a steady non-flashing court; first to five points wins. |
 | `fruit_slice.asm` | Fruit Slice | Swipe through randomly sized waves of one to three hollow, randomly colored fruit outlines; bombs remain solid black, are harmless if they fall, and end the game if sliced. |
-| `gamepad_test.asm` | Gamepad Test | Bluetooth controller diagnostic showing connection state and left-stick axes. |
+| `gamepad_test.asm` | Gamepad Test | Bluetooth controller diagnostic showing connection state and left-stick axes. |\n| `mode7_racer.asm` | Mode 7 Racer | Touchscreen track editor with SD-card track saving, perspective Mode 7 driving, Xbox Bluetooth controller support, and touch fallback controls. |
 
 ## Build and transfer on Windows
 
@@ -176,3 +176,24 @@ is the first connected controller. Field values:
 
 The runtime polls Bluepad32 during the normal OS loop and during CYA2 app
 frames, so controller input continues updating while an SD app is running.
+
+
+## Mode 7 Racer
+
+The racer is an ordinary SD-hosted CYA app. Its rendering and map operations are
+small reusable runtime primitives; the menu, track editor flow, controller
+mapping, and game loop are in `apps/mode7_racer.asm`.
+
+- Tracks are 128x128 RGB565 maps saved as `/DATA/RACER.TRK`.
+- In the editor, draw a continuous thick road and include the red center marker
+  as the starting point. Tap the bottom-left area to leave or bottom-right to save.
+- In the driving view, the left stick steers, the right trigger accelerates, and
+  the left trigger brakes. If no Bluetooth pad is connected, press and drag on
+  the touchscreen: horizontal position steers; the lower half accelerates and
+  the upper half brakes.
+- Hold the app's top-left corner to return to CYD-OS. Press the controller's
+  Start button to return to the game's menu.
+
+The Mode 7 renderer projects the saved top-down map into a perspective ground
+plane and uses the map's road pixels for basic off-road slowdown. It is a
+software renderer, not a hardware 3D accelerator.
