@@ -63,6 +63,7 @@ static bool calibrate(){
  prefs.begin("cydos",false);prefs.putFloat("a",tm.a);prefs.putFloat("b",tm.b);prefs.putFloat("c",tm.c);prefs.putFloat("d",tm.d);prefs.putFloat("e",tm.e);prefs.putFloat("f",tm.f);prefs.putBool("cal",true);prefs.end();calibrated=true;return true;
 }
 static void loadCal(){prefs.begin("cydos",true);calibrated=prefs.getBool("cal",false);if(calibrated)tm={prefs.getFloat("a"),prefs.getFloat("b"),prefs.getFloat("c"),prefs.getFloat("d"),prefs.getFloat("e"),prefs.getFloat("f")};prefs.end();}
+// A firmware version change invalidates the old affine transform; calibration is required before Home.
 static void forceCalibrationForNewVersion(){
  const esp_app_desc_t* app=esp_app_get_description();
  const String version=String(app->version);
