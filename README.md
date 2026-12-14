@@ -94,6 +94,8 @@ Close Arduino Serial Monitor before using the PC tool. Default baud is 115200.
 The map follows the ESP32 Launcher CYD-2432S024R definition. Touch calibration
 is saved in NVS. SD should be FAT32.
 
+On the first boot after each firmware version change, CYD-OS clears the previous touch calibration and requires a fresh four-point calibration before showing the Home screen. The firmware version is set in the root `CMakeLists.txt` (`project(cyd_os VERSION ...)`); increment it for every new firmware release so the calibration is repeated exactly once on that version. The calibration data and last-calibrated version are stored in NVS, independently of SD-card contents.
+
 The BOOT button (GPIO0, active-low) returns to the Home screen from the file browser, Settings, Wi-Fi screen, keyboard, or a running CYA app. Press briefly; do not hold it while resetting the board.
 
 The standard ESP32-2432S024R pinout does not expose a battery-voltage monitor to the ESP32. GPIO34 is wired to the front light sensor, not the battery. CYD-OS therefore cannot truthfully display battery percentage or five battery-level states on this board revision without a confirmed battery-sense output or an external voltage-monitor circuit. It does not sample GPIO34 as battery voltage.
