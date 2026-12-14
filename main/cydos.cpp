@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <string.h>
+#include <math.h>
 #include <SPI.h>
 #include <SD.h>
 #include <FS.h>
@@ -102,7 +103,8 @@ enum CyaOpcode : uint8_t {
   CYA_RESERVED_28=28,CYA_RESERVED_29=29,CYA_RESERVED_30=30,CYA_RESERVED_31=31,CYA_RESERVED_32=32,CYA_GLYPHTEXT=33,CYA_RESERVED_34=34,
   CYA_FILEOPEN=35,CYA_FILEREAD=36,CYA_FILEWRITE=37,CYA_FILECLOSE=38,CYA_FILESIZE=39,CYA_FILESEEK=40,CYA_FILEEXISTS=41,CYA_FILEDELETE=42,CYA_FILEMKDIR=43,CYA_FILEFLUSH=44,
   CYA_CANVASCLEAR=45,CYA_CANVASLINE=46,CYA_CANVASDRAW=47,CYA_BMPSAVE=48,CYA_BMPOPEN=49,
-  CYA_RESERVED_50=50,CYA_RESERVED_51=51,CYA_RESERVED_52=52,CYA_RESERVED_53=53,CYA_RESERVED_54=54,CYA_RESERVED_55=55,CYA_RESERVED_56=56,CYA_RESERVED_57=57,CYA_RESERVED_58=58,CYA_RESERVED_59=59,CYA_RESERVED_60=60,CYA_RESERVED_61=61,CYA_RESERVED_62=62,CYA_RESERVED_63=63,CYA_RESERVED_64=64,CYA_RESERVED_65=65,CYA_KEYBOARD=66,CYA_GAMEPAD=67
+  CYA_RESERVED_50=50,CYA_RESERVED_51=51,CYA_RESERVED_52=52,CYA_RESERVED_53=53,CYA_RESERVED_54=54,CYA_RESERVED_55=55,CYA_RESERVED_56=56,CYA_RESERVED_57=57,CYA_RESERVED_58=58,CYA_RESERVED_59=59,CYA_RESERVED_60=60,CYA_RESERVED_61=61,CYA_RESERVED_62=62,CYA_RESERVED_63=63,CYA_RESERVED_64=64,CYA_RESERVED_65=65,CYA_KEYBOARD=66,CYA_GAMEPAD=67,
+ CYA_MAPRESET=68,CYA_MAPLINE=69,CYA_MAPDRAW=70,CYA_MAPSAVE=71,CYA_MAPLOAD=72,CYA_MODE7=73,CYA_MODE7DRIVE=74,CYA_MODE7RESET=75
 };
 static int32_t cyaStack[128],cyaVars[32];
 static File cyaAppFile;
@@ -200,6 +202,128 @@ static bool paintBmpOpen(const char*path){
  }
  f.close();return ok;
 }
+
+
+ // Generic 128x128 RGB565 world-map and Mode 7 ground renderer. Apps remain
+ // ordinary SD-hosted CYA bytecode; these are reusable graphics/game primitives.
+ static constexpr int M7_SIZE=128;
+ static constexpr uint16_t M7_GRASS_A=0x2E66, M7_GRASS_B=0x36A8;
+ static constexpr uint16_t M7_ROAD=0x632C, M7_EDGE=0xFFE0;
+ static uint16_t* m7Map=nullptr;
+ static float m7CarX=64.0f,m7CarY=64.0f,m7Heading=0.0f,m7Speed=0.0f;
+ static uint32_t m7LastDrive=0;
+ static uint16_t m7MapRow[160];
+ static uint16_t m7FrameRow[320];
+
+ static bool m7Ensure(){
+  if(m7Map)return true;
+  m7Map=(uint16_t*)malloc(M7_SIZE*M7_SIZE*sizeof(uint16_t));
+  return m7Map!=nullptr;
+ }
+ static void m7MapReset(){
+  if(!m7Ensure())return;
+  for(int y=0;y<M7_SIZE;y++)for(int x=0;x<M7_SIZE;x++)
+   m7Map[y*M7_SIZE+x]=(((x>>3)^(y>>3))&1)?M7_GRASS_A:M7_GRASS_B;
+  m7CarX=64.0f;m7CarY=64.0f;m7Heading=0.0f;m7Speed=0.0f;m7LastDrive=millis();
+ }
+ static void m7Stamp(int cx,int cy,int radius){
+  if(!m7Map)return;
+  int r2=radius*radius,inner=max(0,radius-2);inner*=inner;
+  for(int y=-radius;y<=radius;y++)for(int x=-radius;x<=radius;x++){
+   int d=x*x+y*y;if(d>r2)continue;
+   int px=cx+x,py=cy+y;if(px<0||px>=M7_SIZE||py<0||py>=M7_SIZE)continue;
+   m7Map[py*M7_SIZE+px]=(d>inner)?M7_EDGE:M7_ROAD;
+  }
+ }
+ static void m7MapLine(int x0,int y0,int x1,int y1,int width){
+  if(!m7Ensure())return;
+  x0=constrain(x0,0,127);x1=constrain(x1,0,127);y0=constrain(y0,0,127);y1=constrain(y1,0,127);
+  int dx=abs(x1-x0),sx=x0<x1?1:-1,dy=-abs(y1-y0),sy=y0<y1?1:-1,err=dx+dy;
+  int radius=constrain(width,3,24)/2;
+  for(;;){m7Stamp(x0,y0,radius);if(x0==x1&&y0==y1)break;int e2=2*err;if(e2>=dy){err+=dy;x0+=sx;}if(e2<=dx){err+=dx;y0+=sy;}}
+ }
+ static bool m7MapSave(const char*path){
+  if(!path||!sdReady||!m7Map||!safePath(String(path)))return false;
+  String p(path);if(SD.exists(p)&&!SD.remove(p))return false;
+  File f=SD.open(p,FILE_WRITE);if(!f)return false;
+  const uint8_t header[8]={'T','R','K','1',128,0,128,0};
+  bool ok=f.write(header,sizeof(header))==sizeof(header)&&f.write((const uint8_t*)m7Map,M7_SIZE*M7_SIZE*2u)==M7_SIZE*M7_SIZE*2u;
+  f.flush();f.close();if(!ok)SD.remove(p);return ok;
+ }
+ static bool m7MapLoad(const char*path){
+  if(!path||!sdReady||!safePath(String(path)))return false;
+  File f=SD.open(String(path),FILE_READ);if(!f||f.isDirectory()){if(f)f.close();return false;}
+  uint8_t h[8];bool ok=f.read(h,sizeof(h))==sizeof(h)&&memcmp(h,"TRK1",4)==0&&h[4]==128&&h[5]==0&&h[6]==128&&h[7]==0&&f.size()==8u+M7_SIZE*M7_SIZE*2u;
+  if(ok&&!m7Ensure())ok=false;
+  if(ok)ok=f.read((uint8_t*)m7Map,M7_SIZE*M7_SIZE*2u)==M7_SIZE*M7_SIZE*2u;
+  f.close();if(ok){m7CarX=64.0f;m7CarY=64.0f;m7Heading=0.0f;m7Speed=0.0f;m7LastDrive=millis();}
+  return ok;
+ }
+ static void m7MapDraw(int x,int y,int size){
+  if(!m7Ensure())return;
+  size=constrain(size,32,160);x=constrain(x,0,320-size);y=constrain(y,30,240-size);
+  for(int row=0;row<size;row++){
+   int sy=row*M7_SIZE/size;
+   for(int col=0;col<size;col++){
+    int sx=col*M7_SIZE/size;uint16_t c=m7Map[sy*M7_SIZE+sx];
+    int carx=(int)m7CarX,cary=(int)m7CarY;
+    if((abs(sx-carx)<=1&&abs(sy-cary)<=3)||(abs(sy-cary)<=1&&abs(sx-carx)<=3))c=TFT_RED;
+    m7MapRow[col]=c;
+   }
+   tft.pushImage(x,y+row,size,1,m7MapRow);
+  }
+  tft.drawRect(x-1,y-1,size+2,size+2,TFT_WHITE);
+ }
+ static bool m7OnRoad(float x,float y){
+  int ix=(int)floorf(x+0.5f),iy=(int)floorf(y+0.5f);
+  if(ix<0||ix>=M7_SIZE||iy<0||iy>=M7_SIZE)return false;
+  uint16_t c=m7Map[iy*M7_SIZE+ix];return c==M7_ROAD||c==M7_EDGE;
+ }
+ static void m7Drive(int steer,int throttleValue,int brakeValue){
+  if(!m7Ensure())return;
+  uint32_t now=millis();float dt=m7LastDrive?(now-m7LastDrive)*0.001f:0.016f;m7LastDrive=now;
+  dt=constrain(dt,0.001f,0.05f);
+  float throttle=constrain(throttleValue,0,1023)/1023.0f;
+  float brake=constrain(brakeValue,0,1023)/1023.0f;
+  m7Speed+=throttle*34.0f*dt;m7Speed-=brake*76.0f*dt;
+  if(!throttle&&!brake)m7Speed-=7.0f*dt;
+  m7Speed=constrain(m7Speed,0.0f,42.0f);
+  float turn=(constrain(steer,-512,512)/512.0f)*(0.30f+m7Speed*0.047f);
+  m7Heading+=turn*dt;
+  const float fx=sinf(m7Heading),fy=-cosf(m7Heading);
+  float nx=m7CarX+fx*m7Speed*dt,ny=m7CarY+fy*m7Speed*dt;
+  if(m7OnRoad(nx,ny)){m7CarX=nx;m7CarY=ny;}
+  else {m7Speed=max(0.0f,m7Speed-28.0f*dt);m7CarX+=fx*m7Speed*dt*0.2f;m7CarY+=fy*m7Speed*dt*0.2f;}
+ }
+ static void m7Render(){
+  if(!m7Ensure())return;
+  const int horizon=66;const float focal=104.0f,cameraHeight=7.8f;
+  float fx=sinf(m7Heading),fy=-cosf(m7Heading),rx=cosf(m7Heading),ry=sinf(m7Heading);
+  tft.fillScreen(0x4D7F);
+  tft.fillRect(0,horizon,320,240-horizon,0x2E66);
+  tft.startWrite();
+  for(int sy=horizon+1;sy<240;sy++){
+   float depth=cameraHeight*focal/(float)(sy-horizon);
+   for(int sx=0;sx<320;sx++){
+    float lateral=((float)sx-160.0f)*depth/focal;
+    float wx=m7CarX+fx*depth+rx*lateral,wy=m7CarY+fy*depth+ry*lateral;
+    int ix=(int)floorf(wx),iy=(int)floorf(wy);uint16_t c=M7_GRASS_A;
+    if(ix>=0&&ix<128&&iy>=0&&iy<128)c=m7Map[iy*128+ix];
+    else if((((ix>>3)^(iy>>3))&1))c=M7_GRASS_B;
+    if(depth>26.0f&&c==M7_GRASS_B)c=M7_GRASS_A;
+    m7FrameRow[sx]=c;
+   }
+   tft.pushImage(0,sy,320,1,m7FrameRow);
+  }
+  tft.endWrite();
+  tft.fillRoundRect(143,202,34,30,7,0xF800);tft.fillRect(149,205,22,8,0x7DFF);
+  tft.drawFastHLine(149,226,22,TFT_WHITE);
+  tft.fillRoundRect(5,5,92,26,4,TFT_BLACK);tft.setTextColor(TFT_WHITE,TFT_BLACK);
+  tft.drawString(String((int)(m7Speed*3.6f))+" KM/H",10,11,2);
+  tft.fillRoundRect(224,5,91,26,4,TFT_BLACK);
+  tft.drawRightString(gamepadSlots[0]&&gamepadSlots[0]->isConnected()?"XBOX PAD":"TOUCH",308,11,2);
+ }
+ static void m7Reset(){m7CarX=64.0f;m7CarY=64.0f;m7Heading=0.0f;m7Speed=0.0f;m7LastDrive=millis();}
 
 static const char* cyaPathAt(const char* strings,uint32_t size,int32_t offset){
  if(offset<0||(uint32_t)offset>=size)return nullptr;const char*p=strings+offset;size_t remain=size-(uint32_t)offset;if(!memchr(p,0,remain))return nullptr;String path(p);if(!safePath(path)||path=="/")return nullptr;return p;
