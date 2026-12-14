@@ -116,6 +116,29 @@ Then build:
     py -m pip install "platformio==6.1.19"
     pio run -e cyd_2432s024r
 
+### Windows build notes
+
+Use a **Git checkout with recursive submodules**, not GitHub's **Download ZIP**
+archive. The Bluepad32 integration is a Git submodule, and ZIP downloads omit
+its contents. From PowerShell:
+
+    git clone --recurse-submodules https://github.com/geoffdane927/cyd-os.git
+    cd cyd-os
+    git submodule update --init --recursive
+
+ESP-IDF 5.4.2's Python requirements are not compatible with every Python
+release. Use Python 3.11 for the PlatformIO environment (particularly if the
+Windows Python launcher defaults to a newer release):
+
+    py -3.11 -m venv .venv
+    .venv\Scripts\python.exe -m pip install --upgrade pip
+    .venv\Scripts\python.exe -m pip install "platformio==6.1.19"
+    .venv\Scripts\pio.exe run -e cyd_2432s024r
+
+If Python 3.11 is not installed, install it and rerun these commands. Do not
+try to repair the missing submodule by creating an empty components folder;
+the pinned Bluepad32, BTstack, and Arduino component sources are required.
+
 Firmware output: .pio/build/cyd_2432s024r/firmware.bin.
 
 ### Install through Launcher over USB (preserves Launcher)
