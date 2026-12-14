@@ -9,6 +9,7 @@
 #include <TFT_eSPI.h>
 #include <XPT2046_Touchscreen.h>
 #include <Bluepad32.h>
+#include "esp_app_desc.h"
 
 static constexpr int CYD_TOUCH_CS=33, TOUCH_IRQ=36, SD_CS=5;
 static constexpr int SD_SCK=18, SD_MISO=19, SD_MOSI=23;
@@ -62,6 +63,28 @@ static bool calibrate(){
  prefs.begin("cydos",false);prefs.putFloat("a",tm.a);prefs.putFloat("b",tm.b);prefs.putFloat("c",tm.c);prefs.putFloat("d",tm.d);prefs.putFloat("e",tm.e);prefs.putFloat("f",tm.f);prefs.putBool("cal",true);prefs.end();calibrated=true;return true;
 }
 static void loadCal(){prefs.begin("cydos",true);calibrated=prefs.getBool("cal",false);if(calibrated)tm={prefs.getFloat("a"),prefs.getFloat("b"),prefs.getFloat("c"),prefs.getFloat("d"),prefs.getFloat("e"),prefs.getFloat("f")};prefs.end();}
+static void forceCalibrationForNewVersion(){
+ const esp_app_desc_t* app=esp_app_get_description();
+ const String version=String(app->version);
+ prefs.begin("cydos",false);
+ String previous=prefs.getString("cal_version","");
+ bool newVersion=previous!=version;
+ if(newVersion){prefs.putBool("cal",false);prefs.remove("a");prefs.remove("b");prefs.remove("c");prefs.remove("d");prefs.remove("e");prefs.remove("f");}
+ prefs.end();
+ if(!newVersion)return;
+ calibrated=false;
+ for(;;){
+  if(calibrate())break;
+  tft.fillScreen(TFT_BLACK);header("Calibration required");
+  tft.setTextColor(TFT_WHITE,TFT_BLACK);
+  tft.drawCentreString("Touch was not detected.",160,88,2);
+  tft.drawCentreString("Tap the screen to retry.",160,116,2);
+  tft.drawCentreString("Calibration is required",160,144,2);
+  tft.drawCentreString("for this OS version.",160,166,2);
+  delay(700);
+ }
+ prefs.begin("cydos",false);prefs.putString("cal_version",version);prefs.end();
+}
 static void tile(int x,int y,const char*g,const char*l,uint16_t c){tft.fillRoundRect(x,y,88,70,9,theme.tile);tft.drawRoundRect(x,y,88,70,9,theme.panelEdge);tft.fillRoundRect(x+27,y+7,34,32,7,c);tft.setTextColor(TFT_WHITE,c);tft.drawCentreString(g,x+44,y+14,2);tft.setTextColor(theme.text,theme.tile);tft.drawCentreString(l,x+44,y+47,2);}
 static void home(){fileView=false;fileScroll=0;tft.fillScreen(theme.bg);header("Personal");tft.setTextColor(theme.muted,theme.bg);tft.drawString("Your pocket computer",10,38,2);
  tile(65,92,"APP","Apps",0x780F);tile(167,92,"SET","Settings",0x7BEF);
@@ -580,6 +603,6 @@ static void serialService(){
 void setup(){
  pinMode(0,INPUT_PULLUP);bootWasDown=(digitalRead(0)==LOW);
  Serial.begin(115200);Serial.setTimeout(50);SPI.begin(14,12,13,15);tft.init();tft.setRotation(1);tft.fillScreen(TFT_BLACK);pinMode(27,OUTPUT);digitalWrite(27,HIGH);touch.begin(SPI);touch.setRotation(1);loadCal();BP32.setup(&gamepadConnected,&gamepadDisconnected,true);
- sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");WiFi.mode(WIFI_STA);WiFi.setSleep(true);prefs.begin("cydos",true);String savedSsid=prefs.getString("wssid","");String savedPass=prefs.getString("wpass","");prefs.end();if(savedSsid.length())WiFi.begin(savedSsid.c_str(),savedPass.c_str());home();if(!calibrated)toast("Open Setup to calibrate touch");
+ sdSPI.begin(SD_SCK,SD_MISO,SD_MOSI,SD_CS);sdReady=SD.begin(SD_CS,sdSPI,16000000);if(sdReady&&!SD.exists("/APPS"))SD.mkdir("/APPS");WiFi.mode(WIFI_STA);WiFi.setSleep(true);prefs.begin("cydos",true);String savedSsid=prefs.getString("wssid","");String savedPass=prefs.getString("wpass","");prefs.end();if(savedSsid.length())WiFi.begin(savedSsid.c_str(),savedPass.c_str());forceCalibrationForNewVersion();home();
 }
 void loop(){gamepadUpdate();pollBootButton();if(bootHomeRequested){bootHomeRequested=false;home();}serialService();ui();if(toastUntil&&millis()<toastUntil){tft.fillRoundRect(30,194,260,25,6,TFT_DARKGREY);tft.setTextColor(TFT_WHITE,TFT_DARKGREY);tft.drawCentreString(toastText,160,200,2);}else if(toastUntil){toastUntil=0;home();}delay(8);}
