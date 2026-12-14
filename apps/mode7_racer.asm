@@ -20,8 +20,8 @@ menu:
  store 0
  load 3
  jz menu
- load 1
- push 120
+ load 0
+ push 160
  lt
  jz drive
  jmp editor
