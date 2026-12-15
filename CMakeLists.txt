@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.16)
 # BTstack and Arduino component revisions. The nested Arduino submodule must
 # be fetched with: git submodule update --init --recursive.
 set(BLUEPAD32_TEMPLATE "${CMAKE_CURRENT_LIST_DIR}/third_party/bluepad32-template")
-if(NOT EXISTS "${BLUEPAD32_TEMPLATE}/components/CMakeLists.txt")
+if(NOT IS_DIRECTORY "${BLUEPAD32_TEMPLATE}/components")
     message(FATAL_ERROR
         "Bluepad32's required template submodule is missing. "
         "A GitHub ZIP download does not include submodule contents. "
